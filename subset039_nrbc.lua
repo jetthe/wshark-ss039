@@ -1,4 +1,4 @@
-local nrbc = Proto("nrbc", "ERTMS/ETCS NRBC Message (SUBSET-039)")
+local nrbc = Proto("nrbc", "ERTMS/ETCS NRBC Message (SUBSET-039 v3.2.0)")
 
 local MSG_NAMES = {
   [201] = "Pre-Announcement",
@@ -7,6 +7,8 @@ local MSG_NAMES = {
   [204] = "Cancellation",
   [205] = "Acknowledgement",
   [206] = "RRI Confirmation",
+  [207] = "Train Data",
+  [208] = "Train Running Number",
   [221] = "Route Related Information",
   [222] = "Taking Over Responsibility",
   [223] = "Life Sign",
@@ -17,8 +19,8 @@ local MODE_NAMES = {
   [0] = "Full Supervision", [1] = "On Sight", [2] = "Staff Responsible",
   [3] = "Shunting", [4] = "Unfitted", [5] = "Sleeping", [6] = "Stand By",
   [7] = "Trip", [8] = "Post Trip", [9] = "System Failure", [10] = "Isolation",
-  [11] = "Non Leading", [12] = "STM European", [13] = "STM National",
-  [14] = "Reversing", [15] = "Spare",
+  [11] = "Non Leading", [12] = "Limited Supervision", [13] = "National System",
+  [14] = "Reversing", [15] = "Passive Shunting",
 }
 
 local RRI_CONFIRM_NAMES = {
@@ -38,29 +40,32 @@ local Q_SCALE_NAMES = {
   [0] = "10 cm scale", [1] = "1 m scale", [2] = "10 m scale", [3] = "Spare",
 }
 
-local PACKETS = {
+local PACKETS_T2T = {
   [3] = { name = "National Values", dir = true, scale = true },
   [5] = { name = "Linking", dir = true, scale = true },
-  [11] = { name = "Validated train data", dir = false, scale = false },
   [15] = { name = "Level 2/3 Movement Authority", dir = true, scale = true },
   [21] = { name = "Gradient Profile", dir = true, scale = true },
   [27] = { name = "International Static Speed Profile", dir = true, scale = true },
-  [39] = { name = "Track Condition Change of traction power", dir = true, scale = true },
+  [39] = { name = "Track Condition Change of traction system", dir = true, scale = true },
+  [40] = { name = "Track Condition Change of allowed current consumption", dir = true, scale = true },
   [41] = { name = "Level Transition Order", dir = true, scale = true },
   [51] = { name = "Axle Load Speed Profile", dir = true, scale = true },
+  [52] = { name = "Permitted Braking Distance Information", dir = true, scale = true },
   [65] = { name = "Temporary Speed Restriction", dir = true, scale = true },
   [66] = { name = "Temporary Speed Restriction Revocation", dir = true, scale = false },
   [68] = { name = "Track Condition", dir = true, scale = true },
+  [69] = { name = "Track Condition Station Platforms", dir = true, scale = true },
   [70] = { name = "Route Suitability Data", dir = true, scale = true },
   [71] = { name = "Adhesion factor", dir = true, scale = true },
   [80] = { name = "Mode profile", dir = true, scale = true },
+  [88] = { name = "Level Crossing information", dir = true, scale = true },
 }
 
-local PACKET_NAMES = {}
-for id, p in pairs(PACKETS) do
-  PACKET_NAMES[id] = p.name
-end
-PACKET_NAMES[255] = "End of Information"
+local PACKETS_TTT = {
+  [2] = { name = "Onboard supported system versions", dir = false, scale = false },
+  [5] = { name = "Train running number", dir = false, scale = false },
+  [11] = { name = "Train data", dir = false, scale = false },
+}
 
 local hf = {}
 hf.message_id = ProtoField.uint8("nrbc.message_id", "NID_NRBCMESSAGE", base.DEC, MSG_NAMES)
@@ -86,18 +91,22 @@ hf.n_remainspeedchange = ProtoField.uint8("nrbc.n_remainspeedchange", "N_REMAINS
 hf.n_remaintrackcond = ProtoField.uint8("nrbc.n_remaintrackcond", "N_REMAINTRACKCOND")
 hf.n_remainasp = ProtoField.uint8("nrbc.n_remainasp", "N_REMAINASP")
 hf.n_remainmodeprofile = ProtoField.uint8("nrbc.n_remainmodeprofile", "N_REMAINMODEPROFILE")
+hf.n_remainlx = ProtoField.uint8("nrbc.n_remainlx", "N_REMAINLX")
+hf.n_remainplatform = ProtoField.uint8("nrbc.n_remainplatform", "N_REMAINPLATFORM")
+hf.n_remainpbd = ProtoField.uint8("nrbc.n_remainpbd", "N_REMAINPBD")
 hf.q_remain_axleload = ProtoField.bool("nrbc.q_remain_axleload", "Q_REMAINAXLELOAD")
 hf.q_remain_loadinggauge = ProtoField.bool("nrbc.q_remain_loadinggauge", "Q_REMAINLOADINGGAUGE")
 hf.q_remain_traction = ProtoField.bool("nrbc.q_remain_traction", "Q_REMAINTRACTION")
 hf.q_remain_leveltransition = ProtoField.bool("nrbc.q_remain_leveltransition", "Q_REMAINLEVELTRANSITION")
-hf.q_remain_tractionpower = ProtoField.bool("nrbc.q_remain_tractionpowerchange", "Q_REMAINTRACTIONPOWERCHANGE")
+hf.q_remain_tractionsystemchange = ProtoField.bool("nrbc.q_remain_tractionsystemchange", "Q_REMAINTRACTIONSYSTEMCHANGE")
+hf.q_remain_current = ProtoField.bool("nrbc.q_remain_current", "Q_REMAINCURRENT")
 hf.t_rbcack = ProtoField.uint32("nrbc.t_rbcack", "T_RBCACK (timestamp being acknowledged)")
 hf.t_rbccconf = ProtoField.uint32("nrbc.t_rbccconf", "T_RBCCONF (timestamp being confirmed)")
 hf.q_rriconfstatus = ProtoField.uint8("nrbc.q_rriconfstatus", "Q_RRICONFSTATUS", base.DEC, RRI_CONFIRM_NAMES)
 hf.q_rrimachange = ProtoField.uint8("nrbc.q_rrimachange", "Q_RRIMACHANGE", base.DEC, MA_CHANGE_NAMES)
 hf.q_tdchange = ProtoField.bool("nrbc.q_tdchange", "Q_TDCHANGE")
 hf.q_matimer = ProtoField.bool("nrbc.q_matimer", "Q_MATIMER")
-hf.packet_id = ProtoField.uint8("nrbc.packet.id", "NID_PACKET", base.DEC, PACKET_NAMES)
+hf.packet_id = ProtoField.uint8("nrbc.packet.id", "NID_PACKET", base.DEC)
 hf.packet_dir = ProtoField.uint8("nrbc.packet.direction", "Q_DIR", base.DEC, Q_DIR_NAMES)
 hf.packet_length = ProtoField.uint16("nrbc.packet.length", "L_PACKET (bits)")
 hf.packet_scale = ProtoField.uint8("nrbc.packet.scale", "Q_SCALE", base.DEC, Q_SCALE_NAMES)
@@ -109,10 +118,12 @@ nrbc.fields = {
   hf.d_remaindistance, hf.n_remaineoaintervals, hf.n_remaintsr, hf.q_addrestrictions,
   hf.n_remainlinkedbg, hf.n_remaingradientchanges, hf.n_remainmasegment,
   hf.n_remainspeedchange, hf.n_remaintrackcond, hf.n_remainasp, hf.n_remainmodeprofile,
+  hf.n_remainlx, hf.n_remainplatform, hf.n_remainpbd,
   hf.q_remain_axleload, hf.q_remain_loadinggauge, hf.q_remain_traction,
-  hf.q_remain_leveltransition, hf.q_remain_tractionpower, hf.t_rbcack, hf.t_rbccconf,
-  hf.q_rriconfstatus, hf.q_rrimachange, hf.q_tdchange, hf.q_matimer,
-  hf.packet_id, hf.packet_dir, hf.packet_length, hf.packet_scale, hf.packet_content,
+  hf.q_remain_leveltransition, hf.q_remain_tractionsystemchange, hf.q_remain_current,
+  hf.t_rbcack, hf.t_rbccconf, hf.q_rriconfstatus, hf.q_rrimachange, hf.q_tdchange,
+  hf.q_matimer, hf.packet_id, hf.packet_dir, hf.packet_length, hf.packet_scale,
+  hf.packet_content,
 }
 
 nrbc.prefs.offset = Pref.uint("Payload offset (bytes)", 0,
@@ -120,7 +131,8 @@ nrbc.prefs.offset = Pref.uint("Payload offset (bytes)", 0,
 nrbc.prefs.show_bit_offsets = Pref.bool("Show bit ranges", true,
   "Append the bit range of each field (counted from the start of the NRBC message) to its label")
 
-local HEADER_BITS = 123
+local STANDARD_HEADER_BITS = 123
+local LIFE_SIGN_HEADER_BITS = 74
 
 local function read_bits(tvb, pos, n)
   local v = 0
@@ -191,7 +203,7 @@ local function seconds_suffix(v)
   return string.format(" = %.2f s", v / 100)
 end
 
-local function parse_header(c)
+local function parse_standard_header(c)
   return c:field(hf.message_id, 8)
     and c:field(hf.length, 10)
     and c:field(hf.nid_c_rbc, 10)
@@ -201,6 +213,14 @@ local function parse_header(c)
     and c:field(hf.nid_bg, 14)
     and c:field(hf.t_rbc, 32, seconds_suffix)
     and c:field(hf.m_ack, 1)
+end
+
+local function parse_life_sign_header(c)
+  return c:field(hf.message_id, 8)
+    and c:field(hf.length, 10)
+    and c:field(hf.nid_c_rbc, 10)
+    and c:field(hf.nid_rbc, 14)
+    and c:field(hf.t_rbc, 32, seconds_suffix)
 end
 
 local RRI_REQUEST_FIELDS = {
@@ -215,11 +235,15 @@ local RRI_REQUEST_FIELDS = {
   { hf.n_remaintrackcond, 5 },
   { hf.n_remainasp, 6 },
   { hf.n_remainmodeprofile, 5 },
+  { hf.n_remainlx, 5 },
+  { hf.n_remainplatform, 5 },
+  { hf.n_remainpbd, 5 },
   { hf.q_remain_axleload, 1 },
   { hf.q_remain_loadinggauge, 1 },
   { hf.q_remain_traction, 1 },
   { hf.q_remain_leveltransition, 1 },
-  { hf.q_remain_tractionpower, 1 },
+  { hf.q_remain_tractionsystemchange, 1 },
+  { hf.q_remain_current, 1 },
 }
 
 local function body_rri_request(c)
@@ -236,6 +260,7 @@ local function body_preannouncement(c, ctx)
   if mode == nil then
     return false
   end
+  ctx.allowed_packets = { [2] = true, [5] = true, [11] = true }
   if mode == 11 then
     local q = c:field(hf.q_masterengine, 1)
     if q == nil then
@@ -244,10 +269,8 @@ local function body_preannouncement(c, ctx)
     if q == 1 and c:field(hf.nid_engine_leading, 24) == nil then
       return false
     end
-    ctx.allowed_packets = {}
     ctx.required_packets = {}
-  elseif mode == 0 or mode == 1 or mode == 2 or mode == 7 or mode == 8 then
-    ctx.allowed_packets = { [11] = true }
+  elseif mode == 0 or mode == 1 or mode == 2 or mode == 7 or mode == 8 or mode == 12 then
     ctx.required_packets = { [11] = true }
   else
     return false
@@ -267,9 +290,22 @@ local function body_rri(c, ctx)
     return false
   end
   ctx.allowed_packets = { [3] = true, [5] = true, [15] = true, [21] = true, [27] = true,
-    [39] = true, [41] = true, [51] = true, [65] = true, [66] = true, [68] = true,
-    [70] = true, [71] = true, [80] = true }
+    [39] = true, [40] = true, [41] = true, [51] = true, [52] = true, [65] = true,
+    [66] = true, [68] = true, [69] = true, [70] = true, [71] = true, [80] = true,
+    [88] = true }
   ctx.required_packets = { [15] = true, [21] = true, [27] = true }
+  return true
+end
+
+local function body_train_data(c, ctx)
+  ctx.allowed_packets = { [11] = true }
+  ctx.required_packets = { [11] = true }
+  return true
+end
+
+local function body_train_running_number(c, ctx)
+  ctx.allowed_packets = { [5] = true }
+  ctx.required_packets = { [5] = true }
   return true
 end
 
@@ -293,29 +329,32 @@ local function no_body(_c, _ctx)
 end
 
 local MESSAGES = {
-  [201] = { name = MSG_NAMES[201], direction = "RBCHOV -> RBCACC", body = body_preannouncement, packets = true },
+  [201] = { name = MSG_NAMES[201], direction = "RBCHOV -> RBCACC", body = body_preannouncement, packets = "ttt" },
   [202] = { name = MSG_NAMES[202], direction = "RBCHOV -> RBCACC", body = body_rri_request },
   [203] = { name = MSG_NAMES[203], direction = "RBCHOV -> RBCACC", body = no_body },
   [204] = { name = MSG_NAMES[204], direction = "both", body = no_body },
   [205] = { name = MSG_NAMES[205], direction = "both", body = body_ack },
   [206] = { name = MSG_NAMES[206], direction = "RBCHOV -> RBCACC", body = body_rri_confirmation },
-  [221] = { name = MSG_NAMES[221], direction = "RBCACC -> RBCHOV", body = body_rri, packets = true },
+  [207] = { name = MSG_NAMES[207], direction = "RBCHOV -> RBCACC", body = body_train_data, packets = "ttt" },
+  [208] = { name = MSG_NAMES[208], direction = "RBCHOV -> RBCACC", body = body_train_running_number, packets = "ttt" },
+  [221] = { name = MSG_NAMES[221], direction = "RBCACC -> RBCHOV", body = body_rri, packets = "t2t" },
   [222] = { name = MSG_NAMES[222], direction = "RBCACC -> RBCHOV", body = no_body },
-  [223] = { name = MSG_NAMES[223], direction = "RBCACC -> RBCHOV", body = no_body },
-  [224] = { name = MSG_NAMES[224], direction = "RBCACC -> RBCHOV", body = body_request_rri_confirmation, packets = true },
+  [223] = { name = MSG_NAMES[223], direction = "both", body = no_body, life_sign = true },
+  [224] = { name = MSG_NAMES[224], direction = "RBCACC -> RBCHOV", body = body_request_rri_confirmation, packets = "t2t" },
 }
 
 local function parse_packet(c, ctx)
   local packet_start = c.pos
   local packet_id = read_bits(c.tvb, packet_start, 8)
-  local p = PACKETS[packet_id]
+  local packet_table = ctx.packet_context == "ttt" and PACKETS_TTT or PACKETS_T2T
+  local p = packet_table[packet_id]
   if p == nil then
     return false
   end
   if ctx.allowed_packets and not ctx.allowed_packets[packet_id] then
     return false
   end
-  if ctx.seen_packets[packet_id] and packet_id ~= 65 and packet_id ~= 66 then
+  if ctx.seen_packets[packet_id] and packet_id ~= 65 and packet_id ~= 66 and packet_id ~= 88 then
     return false
   end
   ctx.seen_packets[packet_id] = true
@@ -375,7 +414,7 @@ local function parse(tvb)
   local offset = tonumber(nrbc.prefs.offset) or 0
   local start_bit = offset * 8
   local total_bits = tvb:len() * 8
-  if start_bit + HEADER_BITS > total_bits then
+  if start_bit + 18 > total_bits then
     return nil
   end
   local msg_id = read_bits(tvb, start_bit, 8)
@@ -387,10 +426,18 @@ local function parse(tvb)
   if l_message ~= tvb:len() - offset then
     return nil
   end
+  local header_bits = def.life_sign and LIFE_SIGN_HEADER_BITS or STANDARD_HEADER_BITS
+  if l_message * 8 < header_bits then
+    return nil
+  end
 
   local c = Cursor.new(tvb, start_bit, start_bit + l_message * 8)
-  local ctx = { seen_packets = {}, required_packets = {}, allowed_packets = nil }
-  if not parse_header(c) then
+  local ctx = { seen_packets = {}, required_packets = {}, allowed_packets = nil, packet_context = def.packets }
+  if def.life_sign then
+    if not parse_life_sign_header(c) then
+      return nil
+    end
+  elseif not parse_standard_header(c) then
     return nil
   end
   if not def.body(c, ctx) then

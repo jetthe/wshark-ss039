@@ -1,8 +1,10 @@
 # SUBSET-039 NRBC Wireshark Lua dissector
 
 `subset039_nrbc.lua` is a Wireshark Lua dissector for the ERTMS/ETCS **NRBC (Neighbour RBC)
-messages** defined by ERA **SUBSET-039 v2.3.0, "FIS for the RBC/RBC Handover"**
-(<https://www.era.europa.eu/system/files/2023-01/sos1_index012_-_subset-039_v230.pdf>).
+messages** defined by ERA **SUBSET-039 v3.2.0, "FIS for the RBC/RBC Handover"**
+(<https://www.era.europa.eu/system/files/2023-01/sos3_index012_-_subset-039_v320.pdf>),
+together with the matching **SUBSET-026 v3.6.0** (SRS chapter 7) for packet layouts and
+variable codings.
 
 It decodes the RBC/RBC handover protocol used between Radio Block Centres:
 
@@ -14,28 +16,54 @@ It decodes the RBC/RBC handover protocol used between Radio Block Centres:
 | 204 | Cancellation | both |
 | 205 | Acknowledgement | both |
 | 206 | RRI Confirmation | RBCHOV → RBCACC |
+| 207 | Train Data | RBCHOV → RBCACC |
+| 208 | Train Running Number | RBCHOV → RBCACC |
 | 221 | Route Related Information | RBCACC → RBCHOV |
 | 222 | Taking Over Responsibility | RBCACC → RBCHOV |
-| 223 | Life Sign | RBCACC → RBCHOV |
+| 223 | Life Sign | both |
 | 224 | Request for RRI Confirmation | RBCACC → RBCHOV |
 
 ## Features
 
 - Full bit-level decoding of the 123-bit NRBC message header (`NID_NRBCMESSAGE`, `L_MESSAGE`,
   `NID_C`, `NID_RBC`, `NID_ENGINE`, border `NID_C`/`NID_BG`, `T_RBC`, `M_ACK`) and of all
-  message-specific variables (e.g. the RRI Request limits, `M_MODE`, `Q_RRIMACHANGE`,
-  `T_RBCACK`/`T_RBCCONF`, ...). Bits are packed MSB first, as required by SUBSET-026 chapter 7.
-- Decoding of the SUBSET-026 packets used by NRBC messages (packet 3, 5, 11, 15, 21, 27, 39,
-  41, 51, 65, 66, 68, 70, 71, 80): `NID_PACKET`, `Q_DIR`, `L_PACKET` (in bits) and `Q_SCALE`,
-  plus the packet content as hex. Packet 255 (End of Information) and final padding are shown.
+  message-specific variables. Bits are packed MSB first, as required by SUBSET-026 chapter 7.
+- The **Life Sign (223)** uses its own shortened header (message id, length, `NID_C`, `NID_RBC`,
+  `T_RBC` — 74 bits, no engine/border identities and no `M_ACK`), as defined in SUBSET-039 v3.2.0.
+- Decoding of the SUBSET-026 packets used by NRBC messages: `NID_PACKET`, `Q_DIR`, `L_PACKET`
+  (in bits) and `Q_SCALE`, plus the packet content as hex. Packet 255 (End of Information) and
+  final padding are shown.
+- **Direction-aware packet layouts**: packets 2 and 5 exist in both directions with different
+  structures (e.g. packet 5 is *Linking* track-to-train in an RRI, but *Train running number*
+  train-to-track in message 208). The dissector selects the layout from the message context.
 - Every tree field is annotated with its exact bit range, counted from the start of the NRBC
   message, to make comparison with the SUBSET-039 tables easy.
 - Consistency and conformance validation: `L_MESSAGE` must match the actual payload length and
   the parsed content (including padding); mandatory/allowed packets per message type and the
-  "no duplicate packet type except 65/66" rule are checked. Messages that violate these rules
-  are not dissected, which also keeps heuristic false positives very rare.
+  "no duplicate packet type except 65, 66 and 88" rule are checked. Messages that violate these
+  rules are not dissected, which also keeps heuristic false positives very rare.
 - Filterable fields, e.g. `nrbc.message_id`, `nrbc.nid_rbc`, `nrbc.nid_engine`, `nrbc.t_rbc`,
-  `nrbc.d_remaindistance`, `nrbc.packet.id`.
+  `nrbc.d_remaindistance`, `nrbc.n_remainlx`, `nrbc.packet.id`.
+
+## Changes from the SUBSET-039 v2.3.0 version of this script
+
+- New message types **207 (Train Data)** and **208 (Train Running Number)**.
+- **Life Sign (223)** now uses the shortened header and can be sent in both directions.
+- **Pre-Announcement (201)**: supports `M_MODE = 12` (Limited Supervision) in addition to
+  FS/OS/SR/TR/PT/NL; optional train-to-track packets 2 (on-board supported system versions)
+  and 5 (train running number) are decoded.
+- **RRI Request (202)**: new fields `N_REMAINLX`, `N_REMAINPLATFORM`, `N_REMAINPBD`;
+  `Q_REMAINTRACTIONPOWERCHANGE` replaced by `Q_REMAINTRACTIONSYSTEMCHANGE`; new
+  `Q_REMAINCURRENT`. The message is now 26 bytes instead of 24.
+- **RRI (221)**: optional packets extended with 40, 52, 69 and 88; packet 88 may be repeated
+  (like 65/66).
+- **M_MODE** value names updated to SUBSET-026 v3.6.0 (12 = Limited Supervision,
+  13 = National System, 15 = Passive Shunting).
+- Packet 39 renamed *Track Condition Change of traction system*; packet 11 shown as *Train data*.
+- **Backward compatibility break**: messages in the old v2.3.0 format (e.g. a 24-byte RRI
+  Request or a Life Sign with the full 123-bit header) are no longer recognized. Older system
+  version languages are covered by chapter 6 and the annexes of SUBSET-039 v3.2.0 and are not
+  decoded by this script.
 
 ## Installation and use
 
@@ -59,15 +87,20 @@ Preferences (Wireshark → Preferences → Protocols → NRBC):
 
 ## Scope and limitations
 
-- Only the **NRBC message** (SUBSET-039 payload) is decoded. On real RBC/RBC links the NRBC
-  message is carried inside the SUBSET-098 RBC-RBC safe communication interface (EN 50159
-  "black channel"); SUBSET-098 itself is not decoded. Set the payload offset preference to
-  skip those wrapper bytes, or capture at the NRBC interface.
+- Only the **current NRBC message language** (chapter 5 of SUBSET-039 v3.2.0) is decoded.
+  The formats for older system versions (chapter 6 and annexes B.1–B.3) are not covered.
+- Only the **NRBC message** is decoded. On real RBC/RBC links the NRBC message is carried inside
+  the SUBSET-098 RBC-RBC safe communication interface (EN 50159 "black channel"), which has
+  since been updated to v4.0.0; SUBSET-098 itself is not decoded. Set the payload offset
+  preference to skip those wrapper bytes, or capture at the NRBC interface.
 - **Packet contents are not decoded variable by variable**: those layouts are defined in
   SUBSET-026 chapter 7, not in SUBSET-039. The dissector shows each packet's header fields and
   its content as hex (repacked from the exact bit offset).
-- Only the packet types listed in SUBSET-039 §6.5 are recognized. Messages containing other
-  packet types, or violating the SUBSET-039 message rules, are left for other dissectors.
+- Only the packet types listed in SUBSET-039 v3.2.0 §5.5 are recognized. Messages containing
+  other packet types, or violating the SUBSET-039 message rules, are left for other dissectors.
+- Other updated references do not affect the decoding: SUBSET-035 (new reference, STM FFFIS)
+  is unrelated to NRBC messages; SUBSET-054 and SUBSET-108 are no longer referenced;
+  SUBSET-040 dimensioning rules do not change the explicitly specified field lengths.
 
 ## Tests
 
@@ -79,6 +112,6 @@ cd tests
 ./run_tests.sh
 ```
 
-This generates `samples.pcap` (19 frames: all 10 message types over UDP and TCP, plus invalid
-messages that must be rejected) and compares every decoded field and packet against the
-expected values (231 checks).
+This generates `samples.pcap` (27 samples: all 12 message types over UDP and TCP, including the
+new 207/208 messages and the shortened Life Sign, plus invalid messages that must be rejected)
+and compares every decoded field and packet against the expected values (292 checks).
