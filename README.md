@@ -112,9 +112,9 @@ cd tests
 ./run_tests.sh
 ```
 
-This generates `samples.pcap` (31 samples: all 12 message types over UDP and TCP, including the
-new 207/208 messages and the shortened Life Sign, plus invalid messages that must be rejected)
-and compares every decoded field and packet against the expected values (356 checks).
-The pre-announcement samples include packet 11 variants with three M_VOLTAGE entries and four
-NID_NTC entries, in FS, OS and LS modes, including a case where M_VOLTAGE is zero so that
-NID_CTRACTION is correctly omitted.
+This generates `samples.pcap` with valid samples for all 12 message types over UDP and TCP
+(including the 207/208 messages, the shortened Life Sign and maximal M221 messages with all
+optional packets) plus invalid messages that must be rejected, and compares every decoded field
+and packet against the expected values. The pre-announcement samples include packet 11 variants
+with three M_VOLTAGE entries and four NID_NTC entries, in FS, OS and LS modes, including a case
+where M_VOLTAGE is zero so that NID_CTRACTION is correctly omitted.

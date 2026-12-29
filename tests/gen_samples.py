@@ -159,6 +159,7 @@ def packet65(nid_tsr=5):
     c.put(400, 15)
     c.put(100, 15)
     c.put(1, 1)
+    c.put(50, 7)
     return build_packet(65, c, "track2train")
 
 
@@ -174,6 +175,9 @@ def packet80():
     c.put(1, 2)
     c.put(60, 7)
     c.put(600, 15)
+    c.put(700, 15)
+    c.put(1, 1)
+    c.put(0, 5)
     return build_packet(80, c, "track2train")
 
 
@@ -273,6 +277,153 @@ def packet88(nid_lx=7, d_lx=850):
     c.put(60, 15)
     c.put(0, 1)
     return build_packet(88, c, "track2train")
+
+
+def packet88_stop():
+    # Level crossing information with Q_LXSTATUS = 1 and Q_STOPLX = 1, so all
+    # conditional fields (V_LX, Q_STOPLX, L_STOPLX) are present.
+    c = BitWriter()
+    c.put(9, 8)
+    c.put(900, 15)
+    c.put(70, 15)
+    c.put(1, 1)
+    c.put(45, 7)
+    c.put(1, 1)
+    c.put(30, 15)
+    return build_packet(88, c, "track2train")
+
+
+def packet15_max():
+    # Level 2/3 Movement Authority used to the maximum in an RRI: 6 MA
+    # sections in total (5 iterations + end section, cf. N_REMAINMASECTION
+    # maximum 6), with all section/end timers, danger point and overlap
+    # fields present.
+    c = BitWriter()
+    c.put(50, 7)
+    c.put(100, 10)
+    c.put(5, 5)
+    for i in range(5):
+        c.put(1000 + i * 100, 15)
+        c.put(1, 1)
+        c.put(200 + i, 10)
+        c.put(5000 + i * 100, 15)
+    c.put(6000, 15)
+    c.put(1, 1)
+    c.put(300, 10)
+    c.put(6500, 15)
+    c.put(1, 1)
+    c.put(400, 10)
+    c.put(5500, 15)
+    c.put(1, 1)
+    c.put(6200, 15)
+    c.put(80, 7)
+    c.put(1, 1)
+    c.put(6300, 15)
+    c.put(500, 10)
+    c.put(200, 15)
+    c.put(70, 7)
+    return build_packet(15, c, "track2train")
+
+
+def packet21_max():
+    # Gradient Profile with the maximum of 31 gradient changes
+    # (N_REMAINGRADIENTCHANGES maximum 31).
+    c = BitWriter()
+    c.put(1000, 15)
+    c.put(1, 1)
+    c.put(5, 8)
+    c.put(31, 5)
+    for i in range(31):
+        c.put(1100 + i * 10, 15)
+        c.put(i % 2, 1)
+        c.put(3 + (i % 5), 8)
+    return build_packet(21, c, "track2train")
+
+
+def packet27_max():
+    # International Static Speed Profile with the maximum of 31 static speed
+    # profile changes (N_REMAINSPEEDCHANGE maximum 31). The optional category
+    # and per-change difference iterations are zero: maximizing them for
+    # every change would exceed the L_PACKET limit of 8191 bits.
+    c = BitWriter()
+    c.put(2000, 15)
+    c.put(120, 7)
+    c.put(1, 1)
+    c.put(0, 5)
+    c.put(31, 5)
+    for i in range(31):
+        c.put(2100 + i * 10, 15)
+        c.put(110 - (i % 10), 7)
+        c.put(i % 2, 1)
+        c.put(0, 5)
+    return build_packet(27, c, "track2train")
+
+
+def packet3_min():
+    c = BitWriter()
+    c.put(5000, 15)
+    c.put(1, 10)
+    c.put(0, 5)
+    return build_packet(3, c, "track2train")
+
+
+def packet39():
+    c = BitWriter()
+    c.put(3000, 15)
+    c.put(1, 4)
+    c.put(0x45, 10)
+    return build_packet(39, c, "track2train")
+
+
+def packet41():
+    c = BitWriter()
+    c.put(4000, 15)
+    c.put(1, 3)
+    c.put(2, 8)
+    c.put(5000, 15)
+    c.put(0, 5)
+    return build_packet(41, c, "track2train")
+
+
+def packet51():
+    # Q_TRACKINIT = 0 is mandatory for packet 51 in an RRI (section 5.3.1.4).
+    c = BitWriter()
+    c.put(0, 1)
+    c.put(1500, 15)
+    c.put(500, 15)
+    c.put(1, 1)
+    c.put(0, 5)
+    c.put(0, 5)
+    return build_packet(51, c, "track2train")
+
+
+def packet68():
+    c = BitWriter()
+    c.put(0, 1)
+    c.put(2500, 15)
+    c.put(800, 15)
+    c.put(3, 4)
+    c.put(0, 5)
+    return build_packet(68, c, "track2train")
+
+
+def packet70():
+    c = BitWriter()
+    c.put(0, 1)
+    c.put(3500, 15)
+    c.put(2, 2)
+    c.put(1, 4)
+    c.put(0x45, 10)
+    c.put(0, 5)
+    return build_packet(70, c, "track2train")
+
+
+def packet71():
+    c = BitWriter()
+    c.put(4500, 15)
+    c.put(900, 15)
+    c.put(1, 1)
+    return build_packet(71, c, "track2train")
 
 
 def rri_request_body(old_layout=False):
@@ -462,6 +613,33 @@ def build_samples():
     for p in pkts:
         b.extend(p)
     add("request_rri_confirmation", 224, b, packets=pkts)
+
+    pkts = [packet15_max(), packet21_max(), packet27_max(), packet3_min(),
+            packet5_t2t(), packet39(), packet40(), packet41(), packet51(),
+            packet52(), packet65(), packet66(), packet68(), packet69(),
+            packet70(), packet71(), packet80(), packet88(), packet88_stop()]
+    b = BitWriter()
+    b.put(0, 2)
+    b.put(1, 1)
+    b.put(0, 1)
+    for p in pkts:
+        b.extend(p)
+    b.put(255, 8)
+    add("rri_maximum_ma_all_optional_packets", 221, b, expect={
+        "nrbc.q_rrimachange": 0, "nrbc.q_tdchange": 1, "nrbc.q_matimer": 0},
+        packets=pkts)
+
+    pkts = [packet15_max(), packet21_max(), packet27_max(), packet3_min(),
+            packet5_t2t(), packet39(), packet40(), packet41(), packet51(),
+            packet52(), packet65(), packet66(), packet68(), packet69(),
+            packet70(), packet71(), packet80(), packet88(), packet88_stop()]
+    b = BitWriter()
+    b.put(2, 2)
+    b.put(1, 1)
+    for p in pkts:
+        b.extend(p)
+    add("rri_maximum_ma_all_optional_extended", 221, b, transport="tcp", expect={
+        "nrbc.q_rrimachange": 2, "nrbc.q_matimer": 1}, packets=pkts)
 
     b = BitWriter()
     b.put(3, 4)
