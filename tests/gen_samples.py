@@ -186,6 +186,30 @@ def packet11():
     return build_packet(11, c, "train2track", with_dir=False, with_scale=False)
 
 
+def packet11_multi(voltages=(1, 2, 3), ntcs=(11, 22, 33, 44)):
+    # Packet 11 with a chosen number of M_VOLTAGE(k) entries and NID_NTC(k)
+    # entries (SUBSET-026 v3.6.0, 7.4.3.5). NID_CTRACTION(k) is present only
+    # when the corresponding M_VOLTAGE(k) is not zero.
+    c = BitWriter()
+    c.put(1, 4)
+    c.put(100, 15)
+    c.put(400, 12)
+    c.put(120, 7)
+    c.put(2, 8)
+    c.put(3, 7)
+    c.put(1, 2)
+    c.put(4, 10)
+    c.put(len(voltages), 5)
+    for voltage in voltages:
+        c.put(voltage, 4)
+        if voltage != 0:
+            c.put(0x123, 10)
+    c.put(len(ntcs), 5)
+    for ntc in ntcs:
+        c.put(ntc, 8)
+    return build_packet(11, c, "train2track", with_dir=False, with_scale=False)
+
+
 def packet2_ttt():
     c = BitWriter()
     c.put(32, 7)
@@ -367,6 +391,38 @@ def build_samples():
     b.extend(p2)
     add("preannouncement_nl_optional_packet2", 201, b,
         expect={"nrbc.m_mode": 11, "nrbc.q_masterengine": 0}, packets=[p2])
+
+    p11 = packet11_multi()
+    b = BitWriter()
+    b.put(0, 4)
+    b.extend(p11)
+    add("preannouncement_fs_packet11_three_voltage_four_ntc", 201, b,
+        expect={"nrbc.m_mode": 0}, packets=[p11])
+
+    p11 = packet11_multi()
+    b = BitWriter()
+    b.put(1, 4)
+    b.extend(p11)
+    add("preannouncement_os_packet11_three_voltage_four_ntc", 201, b, transport="tcp",
+        expect={"nrbc.m_mode": 1}, packets=[p11])
+
+    p11 = packet11_multi()
+    p2 = packet2_ttt()
+    p5 = packet5_ttt()
+    b = BitWriter()
+    b.put(12, 4)
+    b.extend(p11)
+    b.extend(p2)
+    b.extend(p5)
+    add("preannouncement_ls_packet11_multi_with_optional", 201, b,
+        expect={"nrbc.m_mode": 12}, packets=[p11, p2, p5])
+
+    p11 = packet11_multi(voltages=(0, 2, 0))
+    b = BitWriter()
+    b.put(0, 4)
+    b.extend(p11)
+    add("preannouncement_fs_packet11_zero_voltage_conditional", 201, b,
+        expect={"nrbc.m_mode": 0}, packets=[p11])
 
     p11 = packet11()
     b = BitWriter()
