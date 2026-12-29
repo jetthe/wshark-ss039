@@ -71,20 +71,20 @@ def build_message(msg_id, body, header=None, l_message_override=None, life_sign=
 
 
 PACKET_NAMES = {
-    (3, "t2t"): "National Values", (5, "t2t"): "Linking",
-    (15, "t2t"): "Level 2/3 Movement Authority", (21, "t2t"): "Gradient Profile",
-    (27, "t2t"): "International Static Speed Profile",
-    (39, "t2t"): "Track Condition Change of traction system",
-    (40, "t2t"): "Track Condition Change of allowed current consumption",
-    (41, "t2t"): "Level Transition Order", (51, "t2t"): "Axle Load Speed Profile",
-    (52, "t2t"): "Permitted Braking Distance Information",
-    (65, "t2t"): "Temporary Speed Restriction",
-    (66, "t2t"): "Temporary Speed Restriction Revocation",
-    (68, "t2t"): "Track Condition", (69, "t2t"): "Track Condition Station Platforms",
-    (70, "t2t"): "Route Suitability Data", (71, "t2t"): "Adhesion factor",
-    (80, "t2t"): "Mode profile", (88, "t2t"): "Level Crossing information",
-    (2, "ttt"): "Onboard supported system versions", (5, "ttt"): "Train running number",
-    (11, "ttt"): "Train data",
+    (3, "track2train"): "National Values", (5, "track2train"): "Linking",
+    (15, "track2train"): "Level 2/3 Movement Authority", (21, "track2train"): "Gradient Profile",
+    (27, "track2train"): "International Static Speed Profile",
+    (39, "track2train"): "Track Condition Change of traction system",
+    (40, "track2train"): "Track Condition Change of allowed current consumption",
+    (41, "track2train"): "Level Transition Order", (51, "track2train"): "Axle Load Speed Profile",
+    (52, "track2train"): "Permitted Braking Distance Information",
+    (65, "track2train"): "Temporary Speed Restriction",
+    (66, "track2train"): "Temporary Speed Restriction Revocation",
+    (68, "track2train"): "Track Condition", (69, "track2train"): "Track Condition Station Platforms",
+    (70, "track2train"): "Route Suitability Data", (71, "track2train"): "Adhesion factor",
+    (80, "track2train"): "Mode profile", (88, "track2train"): "Level Crossing information",
+    (2, "train2track"): "Onboard supported system versions", (5, "train2track"): "Train running number",
+    (11, "train2track"): "Train data",
 }
 
 
@@ -135,14 +135,14 @@ def packet15():
     c.put(50, 7)
     c.put(100, 10)
     c.put(0, 5)
-    return build_packet(15, c, "t2t")
+    return build_packet(15, c, "track2train")
 
 
 def packet21():
     c = BitWriter()
     c.put(200, 15)
     c.put(0xA5, 8)
-    return build_packet(21, c, "t2t")
+    return build_packet(21, c, "track2train")
 
 
 def packet27():
@@ -150,7 +150,7 @@ def packet27():
     c.put(300, 15)
     c.put(70, 7)
     c.put(1, 1)
-    return build_packet(27, c, "t2t")
+    return build_packet(27, c, "track2train")
 
 
 def packet65(nid_tsr=5):
@@ -159,13 +159,13 @@ def packet65(nid_tsr=5):
     c.put(400, 15)
     c.put(100, 15)
     c.put(1, 1)
-    return build_packet(65, c, "t2t")
+    return build_packet(65, c, "track2train")
 
 
 def packet66():
     c = BitWriter()
     c.put(5, 8)
-    return build_packet(66, c, "t2t", with_scale=False)
+    return build_packet(66, c, "track2train", with_scale=False)
 
 
 def packet80():
@@ -174,7 +174,7 @@ def packet80():
     c.put(1, 2)
     c.put(60, 7)
     c.put(600, 15)
-    return build_packet(80, c, "t2t")
+    return build_packet(80, c, "track2train")
 
 
 def packet11():
@@ -183,20 +183,20 @@ def packet11():
     c.put(100, 15)
     c.put(400, 12)
     c.put(120, 7)
-    return build_packet(11, c, "ttt", with_dir=False, with_scale=False)
+    return build_packet(11, c, "train2track", with_dir=False, with_scale=False)
 
 
 def packet2_ttt():
     c = BitWriter()
     c.put(32, 7)
     c.put(0, 5)
-    return build_packet(2, c, "ttt", with_dir=False, with_scale=False)
+    return build_packet(2, c, "train2track", with_dir=False, with_scale=False)
 
 
 def packet5_ttt():
     c = BitWriter()
     c.put(0x11223344, 32)
-    return build_packet(5, c, "ttt", with_dir=False, with_scale=False)
+    return build_packet(5, c, "train2track", with_dir=False, with_scale=False)
 
 
 def packet5_t2t():
@@ -208,14 +208,14 @@ def packet5_t2t():
     c.put(1, 2)
     c.put(2, 6)
     c.put(0, 5)
-    return build_packet(5, c, "t2t")
+    return build_packet(5, c, "track2train")
 
 
 def packet40():
     c = BitWriter()
     c.put(1000, 15)
     c.put(0x35, 10)
-    return build_packet(40, c, "t2t")
+    return build_packet(40, c, "track2train")
 
 
 def packet52():
@@ -228,7 +228,7 @@ def packet52():
     c.put(200, 15)
     c.put(300, 15)
     c.put(0, 5)
-    return build_packet(52, c, "t2t")
+    return build_packet(52, c, "track2train")
 
 
 def packet69():
@@ -239,7 +239,7 @@ def packet69():
     c.put(2, 4)
     c.put(1, 2)
     c.put(0, 5)
-    return build_packet(69, c, "t2t")
+    return build_packet(69, c, "track2train")
 
 
 def packet88(nid_lx=7, d_lx=850):
@@ -248,7 +248,7 @@ def packet88(nid_lx=7, d_lx=850):
     c.put(d_lx, 15)
     c.put(60, 15)
     c.put(0, 1)
-    return build_packet(88, c, "t2t")
+    return build_packet(88, c, "track2train")
 
 
 def rri_request_body(old_layout=False):

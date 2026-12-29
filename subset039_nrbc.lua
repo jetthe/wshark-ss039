@@ -1,5 +1,33 @@
+-- ERTMS/ETCS NRBC (Neighbour RBC) message dissector for Wireshark.
+--
+-- Implements the NRBC message formats of ERA SUBSET-039 v3.2.0 "FIS for the
+-- RBC/RBC Handover" (chapter 5, current system version language). Packet
+-- header layouts and variable codings come from SUBSET-026 v3.6.0 chapter 7.
+--
+-- All multi-bit values are packed MSB first, without any alignment between
+-- fields. Packets are bit-contiguous; only the end of the message is padded
+-- with zero bits up to the next octet border. L_MESSAGE (bytes) and L_PACKET
+-- (bits, including the packet header) let the dissector validate each message.
+--
+-- How it works: dissection happens in two phases.
+--   1. parse() walks the bit stream and records every field as an "event".
+--      A message is only accepted if everything matches the specification
+--      (known message id, L_MESSAGE equals the payload length, all mandatory
+--      fields and packets present, allowed packets only, no duplicates except
+--      65/66/88, and the content ends exactly at the padded message length).
+--      This strict validation is what makes the TCP/UDP heuristics safe.
+--   2. render_events() turns the accepted events into a Wireshark tree.
+--      Bit fields are shown with their exact bit range and with the byte
+--      range they overlap, because Wireshark tree items are byte based.
+--
+-- Scope: only the current message language is decoded. The older system
+-- version formats (SUBSET-039 chapter 6 and annexes) and the SUBSET-098
+-- safe communication wrapper are not decoded; use the "offset" preference
+-- to skip wrapper bytes in front of the NRBC message.
+
 local nrbc = Proto("nrbc", "ERTMS/ETCS NRBC Message (SUBSET-039 v3.2.0)")
 
+-- NRBC message identifiers (NID_NRBCMESSAGE), SUBSET-039 v3.2.0 table 14.
 local MSG_NAMES = {
   [201] = "Pre-Announcement",
   [202] = "Route Related Information Request",
@@ -15,6 +43,8 @@ local MSG_NAMES = {
   [224] = "Request for RRI Confirmation",
 }
 
+-- Onboard operating modes (M_MODE), SUBSET-026 v3.6.0 chapter 7.
+-- Note: since Baseline 3, value 12 is Limited Supervision (LS).
 local MODE_NAMES = {
   [0] = "Full Supervision", [1] = "On Sight", [2] = "Staff Responsible",
   [3] = "Shunting", [4] = "Unfitted", [5] = "Sleeping", [6] = "Stand By",
@@ -23,24 +53,33 @@ local MODE_NAMES = {
   [14] = "Reversing", [15] = "Passive Shunting",
 }
 
+-- Q_RRICONFSTATUS: result of an RRI Confirmation, SUBSET-039 section 5.6.
 local RRI_CONFIRM_NAMES = {
   [0] = "No response from train", [1] = "Not confirmed (negative)",
   [2] = "Confirmed (positive)", [3] = "Spare",
 }
 
+-- Q_RRIMACHANGE: relation of the MA to the previous acknowledged RRI.
 local MA_CHANGE_NAMES = {
   [0] = "Unchanged", [1] = "Created", [2] = "Extended", [3] = "Shortened",
 }
 
+-- Q_DIR: validity direction of a track-to-train packet (2 bits).
 local Q_DIR_NAMES = {
   [0] = "Reverse", [1] = "Nominal", [2] = "Both directions", [3] = "Spare",
 }
 
+-- Q_SCALE: distance scale used inside a packet (2 bits).
 local Q_SCALE_NAMES = {
   [0] = "10 cm scale", [1] = "1 m scale", [2] = "10 m scale", [3] = "Spare",
 }
 
-local PACKETS_T2T = {
+-- Packet layouts, track to train (SUBSET-026 v3.6.0, 7.4.2).
+-- Every track-to-train packet starts with NID_PACKET (8), Q_DIR (2),
+-- L_PACKET (13) and, when it carries distance information, Q_SCALE (2).
+-- Packet 66 (TSR revocation) has no distances and therefore no Q_SCALE.
+-- "dir"/"scale" tell the parser which header fields to expect.
+local PACKETS_TRACK2TRAIN = {
   [3] = { name = "National Values", dir = true, scale = true },
   [5] = { name = "Linking", dir = true, scale = true },
   [15] = { name = "Level 2/3 Movement Authority", dir = true, scale = true },
@@ -61,12 +100,19 @@ local PACKETS_T2T = {
   [88] = { name = "Level Crossing information", dir = true, scale = true },
 }
 
-local PACKETS_TTT = {
+-- Packet layouts, train to track (SUBSET-026 v3.6.0, 7.4.3).
+-- Train-to-track packets start with NID_PACKET (8) and L_PACKET (13) only:
+-- no Q_DIR and no Q_SCALE. Packet numbers can have a different meaning per
+-- direction (packet 5 is "Linking" track-to-train but "Train running
+-- number" train-to-track), which is why two separate tables are kept.
+local PACKETS_TRAIN2TRACK = {
   [2] = { name = "Onboard supported system versions", dir = false, scale = false },
   [5] = { name = "Train running number", dir = false, scale = false },
   [11] = { name = "Train data", dir = false, scale = false },
 }
 
+-- Filterable fields. Bit-length fields use the smallest suitable integer
+-- type; the actual values are extracted by the bit reader below.
 local hf = {}
 hf.message_id = ProtoField.uint8("nrbc.message_id", "NID_NRBCMESSAGE", base.DEC, MSG_NAMES)
 hf.length = ProtoField.uint16("nrbc.length", "L_MESSAGE (bytes)")
@@ -106,6 +152,8 @@ hf.q_rriconfstatus = ProtoField.uint8("nrbc.q_rriconfstatus", "Q_RRICONFSTATUS",
 hf.q_rrimachange = ProtoField.uint8("nrbc.q_rrimachange", "Q_RRIMACHANGE", base.DEC, MA_CHANGE_NAMES)
 hf.q_tdchange = ProtoField.bool("nrbc.q_tdchange", "Q_TDCHANGE")
 hf.q_matimer = ProtoField.bool("nrbc.q_matimer", "Q_MATIMER")
+-- NID_PACKET intentionally has no value string: packet numbers are
+-- direction dependent, so the packet name is shown in the group label instead.
 hf.packet_id = ProtoField.uint8("nrbc.packet.id", "NID_PACKET", base.DEC)
 hf.packet_dir = ProtoField.uint8("nrbc.packet.direction", "Q_DIR", base.DEC, Q_DIR_NAMES)
 hf.packet_length = ProtoField.uint16("nrbc.packet.length", "L_PACKET (bits)")
@@ -126,14 +174,22 @@ nrbc.fields = {
   hf.packet_content,
 }
 
+-- User preferences, visible in Wireshark under Protocols -> NRBC.
 nrbc.prefs.offset = Pref.uint("Payload offset (bytes)", 0,
   "Bytes to skip at the start of the transport payload, e.g. a Subset-098 safe communication header")
 nrbc.prefs.show_bit_offsets = Pref.bool("Show bit ranges", true,
   "Append the bit range of each field (counted from the start of the NRBC message) to its label")
 
+-- Header sizes in bits (SUBSET-039 v3.2.0 figure 5 and section 5.4.3).
+-- All messages except Life Sign share the 123-bit header (fields 1-9).
+-- Life Sign has its own short header: id, length, NID_C, NID_RBC, T_RBC.
 local STANDARD_HEADER_BITS = 123
 local LIFE_SIGN_HEADER_BITS = 74
 
+-- Read n bits starting at absolute bit position pos, MSB first, and return
+-- them as an unsigned number. Pure arithmetic is used instead of the bit
+-- library so that 32-bit values (timestamps) stay correct on every Lua
+-- version and every Wireshark release.
 local function read_bits(tvb, pos, n)
   local v = 0
   local remaining = n
@@ -151,6 +207,9 @@ local function read_bits(tvb, pos, n)
   return v
 end
 
+-- Cursor: tracks the current bit position while parsing and collects the
+-- resulting events. end_pos is the end of the NRBC message in bits, so no
+-- field or packet can read beyond the message declared by L_MESSAGE.
 local Cursor = {}
 Cursor.__index = Cursor
 
@@ -158,6 +217,8 @@ function Cursor.new(tvb, start_bit, end_bit)
   return setmetatable({ tvb = tvb, pos = start_bit, end_pos = end_bit, events = {} }, Cursor)
 end
 
+-- Read one field of n bits, record it as an event and advance the cursor.
+-- Returns nil when the field does not fit anymore (truncated message).
 function Cursor:field(field, n, suffix)
   if self.pos + n > self.end_pos then
     return nil
@@ -173,10 +234,14 @@ function Cursor:field(field, n, suffix)
   return v
 end
 
+-- Record a plain text note (padding, end-of-information flag).
 function Cursor:text(pos, nbits, text)
   table.insert(self.events, { kind = "text", pos = pos, nbits = nbits, text = text })
 end
 
+-- Read nbits of packet content and store them as a hex string. Content is
+-- often not octet aligned, so bits are repacked MSB first and the last byte
+-- is zero padded; the exact bit count is kept in the suffix.
 function Cursor:hex_field(field, pos, nbits)
   local nbytes = math.ceil(nbits / 8)
   local parts = {}
@@ -199,10 +264,12 @@ function Cursor:hex_field(field, pos, nbits)
   self.pos = pos + nbits
 end
 
+-- T_RBC/T_RBCACK/T_RBCCONF count 10 ms ticks; show the value in seconds too.
 local function seconds_suffix(v)
   return string.format(" = %.2f s", v / 100)
 end
 
+-- Standard 123-bit NRBC header, fields 1-9 of SUBSET-039 figure 5.
 local function parse_standard_header(c)
   return c:field(hf.message_id, 8)
     and c:field(hf.length, 10)
@@ -215,6 +282,8 @@ local function parse_standard_header(c)
     and c:field(hf.m_ack, 1)
 end
 
+-- Short Life Sign header (SUBSET-039 section 5.4.3): no engine identity, no
+-- border balise group and no M_ACK.
 local function parse_life_sign_header(c)
   return c:field(hf.message_id, 8)
     and c:field(hf.length, 10)
@@ -223,6 +292,10 @@ local function parse_life_sign_header(c)
     and c:field(hf.t_rbc, 32, seconds_suffix)
 end
 
+-- Variable part of the RRI Request (message 202, SUBSET-039 section 5.2.2).
+-- Order and bit lengths follow the specification table exactly; the three
+-- new Baseline 3 counters (LX, platform, PBD) sit between N_REMAINMODEPROFILE
+-- and the Q_REMAIN... flags.
 local RRI_REQUEST_FIELDS = {
   { hf.d_remaindistance, 15, " m" },
   { hf.n_remaineoaintervals, 5 },
@@ -255,6 +328,11 @@ local function body_rri_request(c)
   return true
 end
 
+-- Pre-Announcement (201, section 5.2.1). M_MODE decides the remaining
+-- content: NL (11) carries Q_MASTERENGINE and optionally the leading
+-- engine identity; FS/OS/SR/TR/PT/LS (0,1,2,7,8,12) require packet 11.
+-- Packets 2 and 5 are optional in every supported mode. All packets in this
+-- message are train-to-track, because the data originates on board.
 local function body_preannouncement(c, ctx)
   local mode = c:field(hf.m_mode, 4)
   if mode == nil then
@@ -278,6 +356,9 @@ local function body_preannouncement(c, ctx)
   return true
 end
 
+-- Route Related Information (221, section 5.3.1). Q_TDCHANGE is only present
+-- when the MA is unchanged. Mandatory packets are 15, 21 and 27; the optional
+-- list follows section 5.3.1.1. All packets are track-to-train.
 local function body_rri(c, ctx)
   local ma_change = c:field(hf.q_rrimachange, 2)
   if ma_change == nil then
@@ -297,28 +378,38 @@ local function body_rri(c, ctx)
   return true
 end
 
+-- Train Data (207, section 5.2.5): standard header plus packet 11.
 local function body_train_data(c, ctx)
   ctx.allowed_packets = { [11] = true }
   ctx.required_packets = { [11] = true }
   return true
 end
 
+-- Train Running Number (208, section 5.2.6): standard header plus the
+-- train-to-track packet 5 (Train running number).
 local function body_train_running_number(c, ctx)
   ctx.allowed_packets = { [5] = true }
   ctx.required_packets = { [5] = true }
   return true
 end
 
+-- Request for RRI Confirmation (224, section 5.3.3): packet 15 mandatory,
+-- packet 80 the only allowed optional packet. Track-to-train packets.
 local function body_request_rri_confirmation(c, ctx)
   ctx.allowed_packets = { [15] = true, [80] = true }
   ctx.required_packets = { [15] = true }
   return true
 end
 
+-- Acknowledgement (205): header plus the timestamp of the message being
+-- acknowledged. Cancellation (204), Announcement (203), Taking Over
+-- Responsibility (222) and Life Sign (223) have header-only bodies.
 local function body_ack(c)
   return c:field(hf.t_rbcack, 32, seconds_suffix) ~= nil
 end
 
+-- RRI Confirmation (206, section 5.2.4): timestamp of the confirmed message
+-- plus the confirmation status.
 local function body_rri_confirmation(c)
   return c:field(hf.t_rbccconf, 32, seconds_suffix) ~= nil
     and c:field(hf.q_rriconfstatus, 2) ~= nil
@@ -328,25 +419,34 @@ local function no_body(_c, _ctx)
   return true
 end
 
+-- Message registry. "body" parses the message specific variables and fills
+-- ctx.allowed_packets/ctx.required_packets. "packets" selects the packet
+-- layout table: "track2train" or "train2track". Life Sign uses its own
+-- header and carries no packets.
 local MESSAGES = {
-  [201] = { name = MSG_NAMES[201], direction = "RBCHOV -> RBCACC", body = body_preannouncement, packets = "ttt" },
+  [201] = { name = MSG_NAMES[201], direction = "RBCHOV -> RBCACC", body = body_preannouncement, packets = "train2track" },
   [202] = { name = MSG_NAMES[202], direction = "RBCHOV -> RBCACC", body = body_rri_request },
   [203] = { name = MSG_NAMES[203], direction = "RBCHOV -> RBCACC", body = no_body },
   [204] = { name = MSG_NAMES[204], direction = "both", body = no_body },
   [205] = { name = MSG_NAMES[205], direction = "both", body = body_ack },
   [206] = { name = MSG_NAMES[206], direction = "RBCHOV -> RBCACC", body = body_rri_confirmation },
-  [207] = { name = MSG_NAMES[207], direction = "RBCHOV -> RBCACC", body = body_train_data, packets = "ttt" },
-  [208] = { name = MSG_NAMES[208], direction = "RBCHOV -> RBCACC", body = body_train_running_number, packets = "ttt" },
-  [221] = { name = MSG_NAMES[221], direction = "RBCACC -> RBCHOV", body = body_rri, packets = "t2t" },
+  [207] = { name = MSG_NAMES[207], direction = "RBCHOV -> RBCACC", body = body_train_data, packets = "train2track" },
+  [208] = { name = MSG_NAMES[208], direction = "RBCHOV -> RBCACC", body = body_train_running_number, packets = "train2track" },
+  [221] = { name = MSG_NAMES[221], direction = "RBCACC -> RBCHOV", body = body_rri, packets = "track2train" },
   [222] = { name = MSG_NAMES[222], direction = "RBCACC -> RBCHOV", body = no_body },
   [223] = { name = MSG_NAMES[223], direction = "both", body = no_body, life_sign = true },
-  [224] = { name = MSG_NAMES[224], direction = "RBCACC -> RBCHOV", body = body_request_rri_confirmation, packets = "t2t" },
+  [224] = { name = MSG_NAMES[224], direction = "RBCACC -> RBCHOV", body = body_request_rri_confirmation, packets = "track2train" },
 }
 
+-- Parse one packet starting at the cursor. The packet layout table is
+-- chosen from the message context, because packet numbers are direction
+-- dependent. L_PACKET gives the total packet size in bits, header included,
+-- so the cursor can jump exactly to the next packet. Only SUBSET-039 listed
+-- packets are accepted; anything else makes the message inconsistent.
 local function parse_packet(c, ctx)
   local packet_start = c.pos
   local packet_id = read_bits(c.tvb, packet_start, 8)
-  local packet_table = ctx.packet_context == "ttt" and PACKETS_TTT or PACKETS_T2T
+  local packet_table = ctx.packet_context == "train2track" and PACKETS_TRAIN2TRACK or PACKETS_TRACK2TRAIN
   local p = packet_table[packet_id]
   if p == nil then
     return false
@@ -354,11 +454,15 @@ local function parse_packet(c, ctx)
   if ctx.allowed_packets and not ctx.allowed_packets[packet_id] then
     return false
   end
+  -- SUBSET-039 section 5.1.1.7: duplicate packet types are forbidden except
+  -- for TSR (65), TSR revocation (66) and level crossing information (88).
   if ctx.seen_packets[packet_id] and packet_id ~= 65 and packet_id ~= 66 and packet_id ~= 88 then
     return false
   end
   ctx.seen_packets[packet_id] = true
 
+  -- Packet fields go into a child event list so they can be rendered as a
+  -- subtree titled with the packet number and name.
   local child = Cursor.new(c.tvb, c.pos, c.end_pos)
   child.pos = c.pos
   if not child:field(hf.packet_id, 8) then
@@ -390,6 +494,9 @@ local function parse_packet(c, ctx)
   return true
 end
 
+-- Parse packets until fewer than 8 bits remain (those are padding), or until
+-- the end-of-information flag (packet 255, eight bits set) is found. Afterwards
+-- all mandatory packets of the message must have been seen.
 local function parse_packets(c, ctx)
   while c.end_pos - c.pos >= 8 do
     local next_id = read_bits(c.tvb, c.pos, 8)
@@ -410,6 +517,10 @@ local function parse_packets(c, ctx)
   return true
 end
 
+-- Main entry point used by both heuristics. Returns a cursor with the
+-- recorded events when the payload is a valid NRBC message, nil otherwise.
+-- Validation invariant: the parsed content, padded to whole bytes, must be
+-- exactly L_MESSAGE bytes long and L_MESSAGE must equal the payload size.
 local function parse(tvb)
   local offset = tonumber(nrbc.prefs.offset) or 0
   local start_bit = offset * 8
@@ -466,6 +577,9 @@ local function parse(tvb)
   return c
 end
 
+-- Render parsed events into the Wireshark tree. Tree items cover whole
+-- bytes, so each field highlights the bytes it overlaps and carries its
+-- exact value plus (optionally) its bit range relative to the message start.
 local function render_events(events, tvb, tree, show_bits, start_bit)
   for _, e in ipairs(events) do
     local nbits = e.nbits
@@ -497,6 +611,8 @@ local function render_events(events, tvb, tree, show_bits, start_bit)
   end
 end
 
+-- Heuristic dissector for TCP and UDP payloads. Returning false lets other
+-- dissectors handle the packet; returning true keeps the NRBC dissection.
 local function nrbc_heuristic(tvb, pinfo, tree)
   local c = parse(tvb)
   if c == nil then
