@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generate synthetic SUBSET-039 NRBC messages in a pcap plus expected decode values.
+"""Generate synthetic SUBSET-039 v3.2.0 NRBC messages in a pcap plus expected decode values.
 
-Independent implementation of the SUBSET-039 / SUBSET-026 bit layouts, used to
-verify subset039_nrbc.lua with tshark -X lua_script.
+Independent implementation of the SUBSET-039 v3.2.0 / SUBSET-026 v3.6.0 bit layouts,
+used to verify subset039_nrbc.lua with tshark -X lua_script.
 """
 import json
 import struct
@@ -42,11 +42,12 @@ HEADER = dict(nid_c_rbc=1, nid_rbc=0x123, nid_engine=0xABCDEF,
               nid_c_bg=2, nid_bg=0x45, t_rbc=123456, m_ack=1)
 
 
-def build_message(msg_id, body, header=None, l_message_override=None):
+def build_message(msg_id, body, header=None, l_message_override=None, life_sign=False):
     h = dict(HEADER)
     if header:
         h.update(header)
-    total_bits = 123 + len(body)
+    header_len = 74 if life_sign else 123
+    total_bits = header_len + len(body)
     l_message = (total_bits + 7) // 8
     if l_message_override is not None:
         l_message = l_message_override
@@ -55,26 +56,35 @@ def build_message(msg_id, body, header=None, l_message_override=None):
     w.put(l_message, 10)
     w.put(h["nid_c_rbc"], 10)
     w.put(h["nid_rbc"], 14)
-    w.put(h["nid_engine"], 24)
-    w.put(h["nid_c_bg"], 10)
-    w.put(h["nid_bg"], 14)
+    if not life_sign:
+        w.put(h["nid_engine"], 24)
+        w.put(h["nid_c_bg"], 10)
+        w.put(h["nid_bg"], 14)
     w.put(h["t_rbc"], 32)
-    w.put(h["m_ack"], 1)
-    assert len(w) == 123
+    if not life_sign:
+        w.put(h["m_ack"], 1)
+    assert len(w) == header_len
     w.extend(body)
     data = w.tobytes()
-    assert len(data) == (123 + len(body) + 7) // 8
+    assert len(data) == (header_len + len(body) + 7) // 8
     return data, h
 
 
 PACKET_NAMES = {
-    3: "National Values", 5: "Linking", 11: "Validated train data",
-    15: "Level 2/3 Movement Authority", 21: "Gradient Profile",
-    27: "International Static Speed Profile",
-    39: "Track Condition Change of traction power", 41: "Level Transition Order",
-    51: "Axle Load Speed Profile", 65: "Temporary Speed Restriction",
-    66: "Temporary Speed Restriction Revocation", 68: "Track Condition",
-    70: "Route Suitability Data", 71: "Adhesion factor", 80: "Mode profile",
+    (3, "t2t"): "National Values", (5, "t2t"): "Linking",
+    (15, "t2t"): "Level 2/3 Movement Authority", (21, "t2t"): "Gradient Profile",
+    (27, "t2t"): "International Static Speed Profile",
+    (39, "t2t"): "Track Condition Change of traction system",
+    (40, "t2t"): "Track Condition Change of allowed current consumption",
+    (41, "t2t"): "Level Transition Order", (51, "t2t"): "Axle Load Speed Profile",
+    (52, "t2t"): "Permitted Braking Distance Information",
+    (65, "t2t"): "Temporary Speed Restriction",
+    (66, "t2t"): "Temporary Speed Restriction Revocation",
+    (68, "t2t"): "Track Condition", (69, "t2t"): "Track Condition Station Platforms",
+    (70, "t2t"): "Route Suitability Data", (71, "t2t"): "Adhesion factor",
+    (80, "t2t"): "Mode profile", (88, "t2t"): "Level Crossing information",
+    (2, "ttt"): "Onboard supported system versions", (5, "ttt"): "Train running number",
+    (11, "ttt"): "Train data",
 }
 
 
@@ -92,7 +102,7 @@ def bits_to_hex(bits):
     return " ".join(out)
 
 
-def build_packet(pid, content, with_dir=True, with_scale=True, dir_val=1, scale_val=1):
+def build_packet(pid, content, context, with_dir=True, with_scale=True, dir_val=1, scale_val=1):
     w = BitWriter()
     w.put(pid, 8)
     if with_dir:
@@ -106,7 +116,7 @@ def build_packet(pid, content, with_dir=True, with_scale=True, dir_val=1, scale_
     assert len(w) == total
     w.meta = {
         "id": pid,
-        "name": PACKET_NAMES[pid],
+        "name": PACKET_NAMES[(pid, context)],
         "l_packet": total,
         "direction": dir_val if with_dir else None,
         "scale": scale_val if with_scale else None,
@@ -116,19 +126,23 @@ def build_packet(pid, content, with_dir=True, with_scale=True, dir_val=1, scale_
     return w
 
 
+def empty_body():
+    return BitWriter()
+
+
 def packet15():
     c = BitWriter()
     c.put(50, 7)
     c.put(100, 10)
     c.put(0, 5)
-    return build_packet(15, c)
+    return build_packet(15, c, "t2t")
 
 
 def packet21():
     c = BitWriter()
     c.put(200, 15)
     c.put(0xA5, 8)
-    return build_packet(21, c)
+    return build_packet(21, c, "t2t")
 
 
 def packet27():
@@ -136,22 +150,22 @@ def packet27():
     c.put(300, 15)
     c.put(70, 7)
     c.put(1, 1)
-    return build_packet(27, c)
+    return build_packet(27, c, "t2t")
 
 
-def packet65():
+def packet65(nid_tsr=5):
     c = BitWriter()
-    c.put(5, 8)
+    c.put(nid_tsr, 8)
     c.put(400, 15)
     c.put(100, 15)
     c.put(1, 1)
-    return build_packet(65, c)
+    return build_packet(65, c, "t2t")
 
 
 def packet66():
     c = BitWriter()
     c.put(5, 8)
-    return build_packet(66, c, with_scale=False)
+    return build_packet(66, c, "t2t", with_scale=False)
 
 
 def packet80():
@@ -160,22 +174,84 @@ def packet80():
     c.put(1, 2)
     c.put(60, 7)
     c.put(600, 15)
-    return build_packet(80, c)
+    return build_packet(80, c, "t2t")
 
 
 def packet11():
     c = BitWriter()
-    c.put(0x11223344, 32)
+    c.put(1, 4)
     c.put(100, 15)
     c.put(400, 12)
-    return build_packet(11, c, with_dir=False, with_scale=False)
+    c.put(120, 7)
+    return build_packet(11, c, "ttt", with_dir=False, with_scale=False)
 
 
-def empty_body():
-    return BitWriter()
+def packet2_ttt():
+    c = BitWriter()
+    c.put(32, 7)
+    c.put(0, 5)
+    return build_packet(2, c, "ttt", with_dir=False, with_scale=False)
 
 
-def rri_request_body():
+def packet5_ttt():
+    c = BitWriter()
+    c.put(0x11223344, 32)
+    return build_packet(5, c, "ttt", with_dir=False, with_scale=False)
+
+
+def packet5_t2t():
+    c = BitWriter()
+    c.put(500, 15)
+    c.put(0, 1)
+    c.put(0x45, 14)
+    c.put(1, 1)
+    c.put(1, 2)
+    c.put(2, 6)
+    c.put(0, 5)
+    return build_packet(5, c, "t2t")
+
+
+def packet40():
+    c = BitWriter()
+    c.put(1000, 15)
+    c.put(0x35, 10)
+    return build_packet(40, c, "t2t")
+
+
+def packet52():
+    c = BitWriter()
+    c.put(0, 1)
+    c.put(1000, 15)
+    c.put(1, 1)
+    c.put(5, 8)
+    c.put(1, 1)
+    c.put(200, 15)
+    c.put(300, 15)
+    c.put(0, 5)
+    return build_packet(52, c, "t2t")
+
+
+def packet69():
+    c = BitWriter()
+    c.put(0, 1)
+    c.put(600, 15)
+    c.put(120, 15)
+    c.put(2, 4)
+    c.put(1, 2)
+    c.put(0, 5)
+    return build_packet(69, c, "t2t")
+
+
+def packet88(nid_lx=7, d_lx=850):
+    c = BitWriter()
+    c.put(nid_lx, 8)
+    c.put(d_lx, 15)
+    c.put(60, 15)
+    c.put(0, 1)
+    return build_packet(88, c, "t2t")
+
+
+def rri_request_body(old_layout=False):
     b = BitWriter()
     values = [
         (1000, 15, "nrbc.d_remaindistance"), (3, 5, "nrbc.n_remaineoaintervals"),
@@ -183,15 +259,29 @@ def rri_request_body():
         (4, 5, "nrbc.n_remainlinkedbg"), (5, 5, "nrbc.n_remaingradientchanges"),
         (2, 5, "nrbc.n_remainmasegment"), (6, 5, "nrbc.n_remainspeedchange"),
         (7, 5, "nrbc.n_remaintrackcond"), (9, 6, "nrbc.n_remainasp"),
-        (1, 5, "nrbc.n_remainmodeprofile"), (1, 1, "nrbc.q_remain_axleload"),
-        (0, 1, "nrbc.q_remain_loadinggauge"), (1, 1, "nrbc.q_remain_traction"),
-        (0, 1, "nrbc.q_remain_leveltransition"), (1, 1, "nrbc.q_remain_tractionpowerchange"),
+        (1, 5, "nrbc.n_remainmodeprofile"),
     ]
+    if not old_layout:
+        values += [
+            (4, 5, "nrbc.n_remainlx"), (3, 5, "nrbc.n_remainplatform"),
+            (2, 5, "nrbc.n_remainpbd"),
+        ]
+    values += [
+        (1, 1, "nrbc.q_remain_axleload"), (0, 1, "nrbc.q_remain_loadinggauge"),
+        (1, 1, "nrbc.q_remain_traction"), (0, 1, "nrbc.q_remain_leveltransition"),
+    ]
+    if old_layout:
+        values += [(1, 1, "nrbc.q_remain_tractionpowerchange")]
+    else:
+        values += [
+            (1, 1, "nrbc.q_remain_tractionsystemchange"),
+            (1, 1, "nrbc.q_remain_current"),
+        ]
     expect = {}
     for value, nbits, field in values:
         b.put(value, nbits)
         expect[field] = value
-    assert len(b) == 67
+    assert len(b) == (67 if old_layout else 83), len(b)
     return b, expect
 
 
@@ -199,29 +289,37 @@ def build_samples():
     samples = []
 
     def add(name, msg_id, body, transport="udp", header=None, expect=None,
-            l_message_override=None, valid=True, packets=None):
-        data, h = build_message(msg_id, body, header, l_message_override)
+            l_message_override=None, valid=True, packets=None, life_sign=False):
+        data, h = build_message(msg_id, body, header, l_message_override, life_sign)
         fields = {
             "nrbc.message_id": msg_id,
             "nrbc.length": len(data),
             "nrbc.nid_c_rbc": h["nid_c_rbc"],
             "nrbc.nid_rbc": h["nid_rbc"],
-            "nrbc.nid_engine": h["nid_engine"],
-            "nrbc.nid_c_bg": h["nid_c_bg"],
-            "nrbc.nid_bg": h["nid_bg"],
             "nrbc.t_rbc": h["t_rbc"],
-            "nrbc.m_ack": h["m_ack"],
         }
+        if not life_sign:
+            fields.update({
+                "nrbc.nid_engine": h["nid_engine"],
+                "nrbc.nid_c_bg": h["nid_c_bg"],
+                "nrbc.nid_bg": h["nid_bg"],
+                "nrbc.m_ack": h["m_ack"],
+            })
         if expect:
             fields.update(expect)
         samples.append(dict(name=name, data=data, transport=transport,
                             valid=valid, fields=fields,
                             packets=[p.meta for p in (packets or [])]))
 
+    def add_raw(name, data, transport="udp", valid=False):
+        samples.append(dict(name=name, data=data, transport=transport,
+                            valid=valid, fields={}, packets=[]))
+
     add("announcement", 203, empty_body())
     add("cancellation", 204, empty_body())
     add("taking_over_responsibility", 222, empty_body(), header={"m_ack": 0})
-    add("life_sign", 223, empty_body(), transport="tcp", header={"m_ack": 0})
+    add("life_sign", 223, empty_body(), transport="tcp", life_sign=True)
+    add("life_sign_udp", 223, empty_body(), life_sign=True)
 
     b = BitWriter()
     b.put(654321, 32)
@@ -236,26 +334,78 @@ def build_samples():
     b, expect = rri_request_body()
     add("rri_request", 202, b, expect=expect)
 
+    p11 = packet11()
     b = BitWriter()
     b.put(0, 4)
-    p11 = packet11()
     b.extend(p11)
     add("preannouncement_fs_with_packet11", 201, b,
         expect={"nrbc.m_mode": 0}, packets=[p11])
+
+    p11 = packet11()
+    p2 = packet2_ttt()
+    p5 = packet5_ttt()
+    b = BitWriter()
+    b.put(12, 4)
+    b.extend(p11)
+    b.extend(p2)
+    b.extend(p5)
+    add("preannouncement_ls_with_optional_packets", 201, b, transport="tcp",
+        expect={"nrbc.m_mode": 12}, packets=[p11, p2, p5])
 
     b = BitWriter()
     b.put(11, 4)
     b.put(1, 1)
     b.put(0x123456, 24)
-    add("preannouncement_nl_master", 201, b, transport="tcp", expect={
-        "nrbc.m_mode": 11, "nrbc.q_masterengine": 1,
-        "nrbc.nid_engine_leading": 0x123456})
+    add("preannouncement_nl_master", 201, b,
+        expect={"nrbc.m_mode": 11, "nrbc.q_masterengine": 1,
+                "nrbc.nid_engine_leading": 0x123456})
 
+    p2 = packet2_ttt()
     b = BitWriter()
     b.put(11, 4)
     b.put(0, 1)
-    add("preannouncement_nl_no_master", 201, b,
-        expect={"nrbc.m_mode": 11, "nrbc.q_masterengine": 0})
+    b.extend(p2)
+    add("preannouncement_nl_optional_packet2", 201, b,
+        expect={"nrbc.m_mode": 11, "nrbc.q_masterengine": 0}, packets=[p2])
+
+    p11 = packet11()
+    b = BitWriter()
+    b.extend(p11)
+    add("train_data", 207, b, expect={}, packets=[p11])
+
+    p5 = packet5_ttt()
+    b = BitWriter()
+    b.extend(p5)
+    add("train_running_number", 208, b, transport="tcp", packets=[p5])
+
+    pkts = [packet15(), packet21(), packet27(), packet65(), packet66(),
+            packet88(7, 850), packet88(8, 900)]
+    b = BitWriter()
+    b.put(0, 2)
+    b.put(1, 1)
+    b.put(0, 1)
+    for p in pkts:
+        b.extend(p)
+    b.put(255, 8)
+    add("rri_full_with_end_flag_and_duplicate_lx", 221, b, expect={
+        "nrbc.q_rrimachange": 0, "nrbc.q_tdchange": 1, "nrbc.q_matimer": 0},
+        packets=pkts)
+
+    pkts = [packet15(), packet21(), packet27(), packet40(), packet52(),
+            packet69(), packet5_t2t()]
+    b = BitWriter()
+    b.put(2, 2)
+    b.put(1, 1)
+    for p in pkts:
+        b.extend(p)
+    add("rri_new_packets", 221, b, transport="tcp", expect={
+        "nrbc.q_rrimachange": 2, "nrbc.q_matimer": 1}, packets=pkts)
+
+    pkts = [packet15(), packet80()]
+    b = BitWriter()
+    for p in pkts:
+        b.extend(p)
+    add("request_rri_confirmation", 224, b, packets=pkts)
 
     b = BitWriter()
     b.put(3, 4)
@@ -265,54 +415,46 @@ def build_samples():
     b.put(0, 4)
     add("preannouncement_missing_packet11", 201, b, valid=False)
 
-    b = BitWriter()
-    b.put(0, 2)
-    b.put(1, 1)
-    b.put(0, 1)
-    pkts = [packet15(), packet21(), packet27(), packet65(), packet66()]
-    for p in pkts:
-        b.extend(p)
-    b.put(255, 8)
-    add("rri_full_with_end_flag", 221, b, expect={
-        "nrbc.q_rrimachange": 0, "nrbc.q_tdchange": 1, "nrbc.q_matimer": 0},
-        packets=pkts)
-
-    b = BitWriter()
-    b.put(2, 2)
-    b.put(1, 1)
-    pkts = [packet15(), packet21(), packet27()]
-    for p in pkts:
-        b.extend(p)
-    add("rri_extended_no_end_flag", 221, b, transport="tcp", expect={
-        "nrbc.q_rrimachange": 2, "nrbc.q_matimer": 1}, packets=pkts)
-
+    pkts = [packet15(), packet21()]
     b = BitWriter()
     b.put(0, 2)
     b.put(0, 1)
     b.put(1, 1)
-    b.extend(packet15())
-    b.extend(packet21())
+    for p in pkts:
+        b.extend(p)
     add("rri_missing_mandatory_packet27", 221, b, valid=False)
 
+    pkts = [packet15(), packet21(), packet21(), packet27()]
     b = BitWriter()
-    pkts = [packet15(), packet80()]
+    b.put(0, 2)
+    b.put(0, 1)
+    b.put(1, 1)
     for p in pkts:
         b.extend(p)
-    add("request_rri_confirmation", 224, b, expect={}, packets=pkts)
+    add("rri_duplicate_packet21_not_allowed", 221, b, valid=False)
+
+    p5 = packet5_ttt()
+    b = BitWriter()
+    b.extend(p5)
+    add("train_data_wrong_packet", 207, b, valid=False)
 
     bad = bytearray(build_message(203, empty_body())[0])
     bad[0] = 200
-    samples.append(dict(name="unknown_message_id", data=bytes(bad), transport="udp",
-                        valid=False, fields={}))
+    add_raw("unknown_message_id", bytes(bad))
 
     data, _ = build_message(203, empty_body(), l_message_override=17)
-    samples.append(dict(name="wrong_l_message", data=data, transport="udp",
-                        valid=False, fields={}))
+    add_raw("wrong_l_message", data)
 
     body, _ = rri_request_body()
     data, _ = build_message(202, body, l_message_override=20)
-    samples.append(dict(name="rri_request_truncated_body", data=data[:20], transport="udp",
-                        valid=False, fields={}))
+    add_raw("rri_request_truncated_body", data[:20])
+
+    body, _ = rri_request_body(old_layout=True)
+    data, _ = build_message(202, body)
+    add_raw("rri_request_old_v230_layout", data)
+
+    data, _ = build_message(223, empty_body(), life_sign=False)
+    add_raw("life_sign_old_standard_header", data)
 
     return samples
 
@@ -396,7 +538,7 @@ def main():
     (HERE / "expected.json").write_text(json.dumps(expected, indent=2))
     print(f"wrote {len(samples)} frames to {HERE / 'samples.pcap'}")
     for e in expected:
-        print(f"  frame {e['frame']:2d} {e['name']:38s} valid={e['valid']}")
+        print(f"  frame {e['frame']:2d} {e['name']:45s} valid={e['valid']}")
 
 
 if __name__ == "__main__":
