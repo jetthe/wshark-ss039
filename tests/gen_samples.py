@@ -359,6 +359,43 @@ def packet27_max():
     return build_packet(27, c, "track2train")
 
 
+def packet27_nested():
+    # International Static Speed Profile exercising all three nested iteration
+    # levels: 4 category difference entries at the n level, 5 static speed
+    # profile changes at the k level, and per change 2..7 category difference
+    # entries at the m level (2, 3, 4, 5 and 7 respectively). Q_DIFF cycles
+    # through 0, 1 and 2 so both NC_CDDIFF and NC_DIFF branches are covered.
+    c = BitWriter()
+    c.put(2000, 15)
+    c.put(120, 7)
+    c.put(1, 1)
+    c.put(4, 5)
+    for n in range(4):
+        q_diff = n % 3
+        c.put(q_diff, 2)
+        if q_diff == 0:
+            c.put(n + 1, 4)
+        else:
+            c.put(n + 5, 4)
+        c.put(10 + n, 7)
+    c.put(5, 5)
+    m_counts = [2, 3, 4, 5, 7]
+    for k in range(5):
+        c.put(2100 + k * 100, 15)
+        c.put(110 - k, 7)
+        c.put(k % 2, 1)
+        c.put(m_counts[k], 5)
+        for m in range(m_counts[k]):
+            q_diff = (k + m) % 3
+            c.put(q_diff, 2)
+            if q_diff == 0:
+                c.put(m + 1, 4)
+            else:
+                c.put(m + 5, 4)
+            c.put(5 + m, 7)
+    return build_packet(27, c, "track2train")
+
+
 def packet3_min():
     c = BitWriter()
     c.put(5000, 15)
@@ -640,6 +677,17 @@ def build_samples():
         b.extend(p)
     add("rri_maximum_ma_all_optional_extended", 221, b, transport="tcp", expect={
         "nrbc.q_rrimachange": 2, "nrbc.q_matimer": 1}, packets=pkts)
+
+    pkts = [packet15_max(), packet21_max(), packet27_nested()]
+    b = BitWriter()
+    b.put(0, 2)
+    b.put(1, 1)
+    b.put(0, 1)
+    for p in pkts:
+        b.extend(p)
+    add("rri_packet27_nested_category_differences", 221, b, expect={
+        "nrbc.q_rrimachange": 0, "nrbc.q_tdchange": 1, "nrbc.q_matimer": 0},
+        packets=pkts)
 
     b = BitWriter()
     b.put(3, 4)
