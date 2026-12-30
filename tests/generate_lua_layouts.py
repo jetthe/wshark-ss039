@@ -7,7 +7,7 @@ when the layouts or enums change:
 
     python3 tests/generate_lua_layouts.py > /tmp/nrbc_data.lua
 """
-import re, json, sys
+import json, sys
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -15,27 +15,6 @@ from packet_layouts import LAYOUTS
 
 data = json.load(open(HERE / 'enums.json'))
 enums = data['enums']
-
-# ---- clean enum names ----
-def clean_name(name):
-    # remove trailing spare/range annotations
-    name = re.sub(r'\s+[–-]?\s*\d+\s*-\s*\d+\s+Spare.*$', '', name)
-    name = re.sub(r'\s+[–-]?\s*[01]+\s+Spare.*$', '', name)
-    name = re.sub(r'\s+\d+-\d+\s+Spare.*$', '', name)
-    name = re.sub(r'\s*\.\s*\.\s*\.\s*.*$', '', name)
-    return name.strip(' –-')
-
-for name, entries in list(enums.items()):
-    cleaned = []
-    for value, n in entries:
-        n = clean_name(n)
-        if not n or n.lower() == 'spare':
-            continue
-        cleaned.append([value, n])
-    if cleaned:
-        enums[name] = cleaned
-    else:
-        del enums[name]
 
 # variables whose parsed enum is not reliable -> numeric display only
 for name in ['M_VERSION', 'L_NVKRINT', 'V_MAXTRAIN']:

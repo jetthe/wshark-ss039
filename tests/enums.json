@@ -215,14 +215,10 @@
    ],
    [
     12,
-    "E5 13-127 Spare"
+    "E5"
    ]
   ],
   "M_CURRENT": [
-   [
-    1001,
-    "- 1022 Spare"
-   ],
    [
     1023,
     "No restriction for current consumption"
@@ -277,7 +273,7 @@
    ],
    [
     8,
-    "Double repositioning error (3.16.2.7.2) 9-255 Spare"
+    "Double repositioning error (3.16.2.7.2)"
    ]
   ],
   "M_LEVEL": [
@@ -299,7 +295,7 @@
    ],
    [
     4,
-    "Level 3 5-7 Spare"
+    "Level 3"
    ]
   ],
   "M_LEVELTEXTDISPLAY": [
@@ -325,7 +321,7 @@
    ],
    [
     5,
-    "The display of the text shall not be limited by the level 6-7 Spare"
+    "The display of the text shall not be limited by the level"
    ]
   ],
   "M_LEVELTR": [
@@ -347,7 +343,7 @@
    ],
    [
     4,
-    "Level 3 5-7 Spare"
+    "Level 3"
    ]
   ],
   "M_LOADINGGAUGE": [
@@ -369,7 +365,7 @@
    ],
    [
     4,
-    "GC 5-255 Spare"
+    "GC"
    ]
   ],
   "M_LOC": [
@@ -384,10 +380,6 @@
    [
     2,
     "Do not send position report on passage of LRBG compliant balise group."
-   ],
-   [
-    3,
-    "- 111 Spare"
    ]
   ],
   "M_MAMODE": [
@@ -585,7 +577,7 @@
    ],
    [
     9,
-    "Confidence level = 99.9999999 % 10-15 Spare"
+    "Confidence level = 99.9999999 %"
    ]
   ],
   "M_PLATFORM": [
@@ -644,10 +636,6 @@
    [
     13,
     "1100 mm"
-   ],
-   [
-    14,
-    "\u2013 1111 Spare"
    ]
   ],
   "M_TRACKCOND": [
@@ -694,10 +682,6 @@
    [
     10,
     "Switch off eddy current brake for emergency brake. Initial state: eddy current brake for emergency brake on"
-   ],
-   [
-    11,
-    "\u20131111 Spare"
    ]
   ],
   "M_VOLTAGE": [
@@ -723,7 +707,7 @@
    ],
    [
     5,
-    "DC 600/750 V 6-15 Spare"
+    "DC 600/750 V"
    ]
   ],
   "M_VERSION": [
@@ -814,10 +798,6 @@
    [
     10,
     "Specific SSP applicable to Cant Deficiency 300 mm"
-   ],
-   [
-    11,
-    "- 15 Spare"
    ]
   ],
   "NC_CDTRAIN": [
@@ -864,10 +844,6 @@
    [
     10,
     "Cant Deficiency 300 mm"
-   ],
-   [
-    11,
-    "- 15 Spare"
    ]
   ],
   "NC_DIFF": [
@@ -881,7 +857,7 @@
    ],
    [
     2,
-    "Specific SSP applicable to Passenger train 3-15 Spare"
+    "Specific SSP applicable to Passenger train"
    ]
   ],
   "NC_TRAIN": [
@@ -1251,7 +1227,7 @@
    ],
    [
     1,
-    "Conventional passenger trains 10-11 Spare"
+    "Conventional passenger trains"
    ]
   ],
   "Q_NVSBFBPERM": [
@@ -1433,7 +1409,7 @@
    ],
    [
     1,
-    "Acknowledgement 2-255 Spare"
+    "Acknowledgement"
    ]
   ],
   "Q_TEXTCLASS": [
@@ -1580,68 +1556,10 @@
     "Unknown"
    ]
   ],
-  "V_AXLELOAD": [
-   [
-    121,
-    "\u2013127 Spare"
-   ]
-  ],
-  "V_DIFF": [
-   [
-    121,
-    "\u2013 127 Spare"
-   ]
-  ],
-  "V_LX": [
-   [
-    121,
-    "\u2013 127 Spare"
-   ]
-  ],
   "V_MAMODE": [
-   [
-    121,
-    "\u2013 126 Spare"
-   ],
    [
     127,
     "Use the national speed value of the required mode"
-   ]
-  ],
-  "V_MAXTRAIN": [
-   [
-    121,
-    "\u2013 127 Spare"
-   ]
-  ],
-  "V_NVALLOWOVTRP": [
-   [
-    121,
-    "\u2013 127 Spare"
-   ]
-  ],
-  "V_NVKVINT": [
-   [
-    121,
-    "\u2013 127 Spare"
-   ]
-  ],
-  "V_NVLIMSUPERV": [
-   [
-    121,
-    "\u2013 127 Spare"
-   ]
-  ],
-  "V_NVSUPOVTRP": [
-   [
-    121,
-    "\u2013 127 Spare"
-   ]
-  ],
-  "V_TSR": [
-   [
-    121,
-    "\u2013 127 Spare"
    ]
   ]
  },
