@@ -1,0 +1,1736 @@
+{
+ "enums": {
+  "D_CYCLOC": [
+   [
+    32767,
+    "The train has not to report cyclically its position."
+   ]
+  ],
+  "D_LEVELTR": [
+   [
+    32767,
+    "Now (The level transition is performed upon receipt of the order)"
+   ]
+  ],
+  "D_LOOP": [
+   [
+    32767,
+    "Unknown"
+   ]
+  ],
+  "D_LRBG": [
+   [
+    32767,
+    "Unknown"
+   ]
+  ],
+  "D_NVROLL": [
+   [
+    32767,
+    "(infinity)"
+   ]
+  ],
+  "D_NVSTFF": [
+   [
+    32767,
+    "(infinity)"
+   ]
+  ],
+  "D_REVERSE": [
+   [
+    32767,
+    "(infinity)"
+   ]
+  ],
+  "D_SR": [
+   [
+    32767,
+    "(infinity)"
+   ]
+  ],
+  "D_TEXTDISPLAY": [
+   [
+    32767,
+    "The display of the text shall not be distance limited."
+   ]
+  ],
+  "D_VALIDNV": [
+   [
+    32767,
+    "Now (National Values are immediately applicable)"
+   ]
+  ],
+  "G_A": [
+   [
+    255,
+    "Non numerical value telling that the current gradient description ends at D_GRADIENT(n)"
+   ]
+  ],
+  "L_DOUBTOVER": [
+   [
+    32767,
+    "Unknown"
+   ]
+  ],
+  "L_DOUBTUNDER": [
+   [
+    32767,
+    "Unknown"
+   ]
+  ],
+  "L_LOOP": [
+   [
+    32767,
+    "Unknown"
+   ]
+  ],
+  "L_MAMODE": [
+   [
+    32767,
+    "(infinity)"
+   ]
+  ],
+  "L_NVKRINT": [
+   [
+    0,
+    "0m"
+   ],
+   [
+    1,
+    "25m"
+   ],
+   [
+    2,
+    "50m"
+   ],
+   [
+    3,
+    "75m"
+   ],
+   [
+    4,
+    "100m"
+   ],
+   [
+    5,
+    "150m"
+   ],
+   [
+    6,
+    "200m"
+   ],
+   [
+    7,
+    "300m .... .... (steps of 100m)"
+   ],
+   [
+    31,
+    "2700m"
+   ]
+  ],
+  "L_TEXTDISPLAY": [
+   [
+    32767,
+    "The display of the text shall not be distance limited."
+   ]
+  ],
+  "M_ACK": [
+   [
+    0,
+    "No acknowledgement required"
+   ],
+   [
+    1,
+    "Acknowledgement required"
+   ]
+  ],
+  "M_ADHESION": [
+   [
+    0,
+    "Slippery rail"
+   ],
+   [
+    1,
+    "Non slippery rail"
+   ]
+  ],
+  "M_AIRTIGHT": [
+   [
+    0,
+    "Not fitted"
+   ],
+   [
+    1,
+    "Fitted"
+   ]
+  ],
+  "M_AXLELOADCAT": [
+   [
+    0,
+    "A"
+   ],
+   [
+    1,
+    "HS17"
+   ],
+   [
+    2,
+    "B1"
+   ],
+   [
+    3,
+    "B2"
+   ],
+   [
+    4,
+    "C2"
+   ],
+   [
+    5,
+    "C3"
+   ],
+   [
+    6,
+    "C4"
+   ],
+   [
+    7,
+    "D2"
+   ],
+   [
+    8,
+    "D3"
+   ],
+   [
+    9,
+    "D4"
+   ],
+   [
+    10,
+    "D4XL"
+   ],
+   [
+    11,
+    "E4"
+   ],
+   [
+    12,
+    "E5"
+   ]
+  ],
+  "M_CURRENT": [
+   [
+    1023,
+    "No restriction for current consumption"
+   ]
+  ],
+  "M_DUP": [
+   [
+    0,
+    "No duplicates"
+   ],
+   [
+    1,
+    "This balise is a duplicate of the next balise (seen in the nominal direction of the balise group)."
+   ],
+   [
+    2,
+    "This balise is a duplicate of the previous balise (seen in the nominal direction of the balise group)."
+   ]
+  ],
+  "M_ERROR": [
+   [
+    0,
+    "Balise group: linking consistency error (ref. 3.16.2.3)"
+   ],
+   [
+    1,
+    "Linked balise group: message consistency error(ref. 3.16.2.4.1/4)"
+   ],
+   [
+    2,
+    "Unlinked balise  group:  message consistency error (ref. 3.16.2.5)"
+   ],
+   [
+    3,
+    "Radio: message consistency error (ref. 3.16.3.1.1a,c)"
+   ],
+   [
+    4,
+    "Radio: sequence error  (ref. 3.16.3.1.1b)"
+   ],
+   [
+    5,
+    "Radio: safe radio connection error (ref. 3.16.3.4, to be sent when communication links re-established)"
+   ],
+   [
+    6,
+    "Safety critical fault (ref 4.4.6.1.6 , 4.4.15.1.5)"
+   ],
+   [
+    7,
+    "Double linking error (3.16.2.7.1)"
+   ],
+   [
+    8,
+    "Double repositioning error (3.16.2.7.2)"
+   ]
+  ],
+  "M_LEVEL": [
+   [
+    0,
+    "Level 0"
+   ],
+   [
+    1,
+    "Level NTC specified by NID_NTC"
+   ],
+   [
+    2,
+    "Level 1"
+   ],
+   [
+    3,
+    "Level 2"
+   ],
+   [
+    4,
+    "Level 3"
+   ]
+  ],
+  "M_LEVELTEXTDISPLAY": [
+   [
+    0,
+    "Level 0"
+   ],
+   [
+    1,
+    "Level NTC specified by NID_NTC"
+   ],
+   [
+    2,
+    "Level 1"
+   ],
+   [
+    3,
+    "Level 2"
+   ],
+   [
+    4,
+    "Level 3"
+   ],
+   [
+    5,
+    "The display of the text shall not be limited by the level"
+   ]
+  ],
+  "M_LEVELTR": [
+   [
+    0,
+    "Level 0"
+   ],
+   [
+    1,
+    "Level NTC specified by NID_NTC"
+   ],
+   [
+    2,
+    "Level 1"
+   ],
+   [
+    3,
+    "Level 2"
+   ],
+   [
+    4,
+    "Level 3"
+   ]
+  ],
+  "M_LOADINGGAUGE": [
+   [
+    0,
+    "The train does not fit to any of the interoperable loading gauge profiles"
+   ],
+   [
+    1,
+    "G1"
+   ],
+   [
+    2,
+    "GA"
+   ],
+   [
+    3,
+    "GB"
+   ],
+   [
+    4,
+    "GC"
+   ]
+  ],
+  "M_LOC": [
+   [
+    0,
+    "Now (The position report is sent upon receipt of the order)"
+   ],
+   [
+    1,
+    "Every LRBG compliant balise group."
+   ],
+   [
+    2,
+    "Do not send position report on passage of LRBG compliant balise group."
+   ]
+  ],
+  "M_MAMODE": [
+   [
+    0,
+    "On Sight"
+   ],
+   [
+    1,
+    "Shunting"
+   ],
+   [
+    2,
+    "Limited Supervision"
+   ]
+  ],
+  "M_MCOUNT": [
+   [
+    254,
+    "The telegram never fits any message of the group"
+   ],
+   [
+    255,
+    "The telegram fits with all telegrams of the same balise group"
+   ]
+  ],
+  "M_MODE": [
+   [
+    0,
+    "Full Supervision"
+   ],
+   [
+    1,
+    "On Sight"
+   ],
+   [
+    2,
+    "Staff Responsible"
+   ],
+   [
+    3,
+    "Shunting"
+   ],
+   [
+    4,
+    "Unfitted"
+   ],
+   [
+    5,
+    "Sleeping"
+   ],
+   [
+    6,
+    "Stand By"
+   ],
+   [
+    7,
+    "Trip"
+   ],
+   [
+    8,
+    "Post Trip"
+   ],
+   [
+    9,
+    "System Failure"
+   ],
+   [
+    10,
+    "Isolation"
+   ],
+   [
+    11,
+    "Non Leading"
+   ],
+   [
+    12,
+    "Limited Supervision"
+   ],
+   [
+    13,
+    "National System"
+   ],
+   [
+    14,
+    "Reversing"
+   ],
+   [
+    15,
+    "Passive Shunting"
+   ]
+  ],
+  "M_MODETEXTDISPLAY": [
+   [
+    0,
+    "Full Supervision"
+   ],
+   [
+    1,
+    "On Sight"
+   ],
+   [
+    2,
+    "Staff Responsible"
+   ],
+   [
+    4,
+    "Unfitted"
+   ],
+   [
+    6,
+    "Stand By"
+   ],
+   [
+    7,
+    "Trip"
+   ],
+   [
+    8,
+    "Post Trip"
+   ],
+   [
+    12,
+    "Limited Supervision"
+   ],
+   [
+    14,
+    "Reversing"
+   ],
+   [
+    15,
+    "The display of the text shall not be limited by the mode."
+   ]
+  ],
+  "M_NVCONTACT": [
+   [
+    0,
+    "Train trip"
+   ],
+   [
+    1,
+    "Apply service brake"
+   ],
+   [
+    2,
+    "No Reaction"
+   ]
+  ],
+  "M_NVDERUN": [
+   [
+    0,
+    "No"
+   ],
+   [
+    1,
+    "Yes"
+   ]
+  ],
+  "M_NVEBCL": [
+   [
+    0,
+    "Confidence level = 50 %"
+   ],
+   [
+    1,
+    "Confidence level = 90 %"
+   ],
+   [
+    2,
+    "Confidence level = 99 %"
+   ],
+   [
+    3,
+    "Confidence level = 99.9 %"
+   ],
+   [
+    4,
+    "Confidence level = 99.99%"
+   ],
+   [
+    5,
+    "Confidence level = 99.999 %"
+   ],
+   [
+    6,
+    "Confidence level = 99.9999 %"
+   ],
+   [
+    7,
+    "Confidence level = 99.99999 %"
+   ],
+   [
+    8,
+    "Confidence level = 99.999999 %"
+   ],
+   [
+    9,
+    "Confidence level = 99.9999999 %"
+   ]
+  ],
+  "M_PLATFORM": [
+   [
+    0,
+    "200 mm"
+   ],
+   [
+    1,
+    "300-380 mm"
+   ],
+   [
+    2,
+    "550 mm"
+   ],
+   [
+    3,
+    "580 mm"
+   ],
+   [
+    4,
+    "680 mm"
+   ],
+   [
+    5,
+    "685 mm"
+   ],
+   [
+    6,
+    "730 mm"
+   ],
+   [
+    7,
+    "760 mm"
+   ],
+   [
+    8,
+    "840 mm"
+   ],
+   [
+    9,
+    "900 mm"
+   ],
+   [
+    10,
+    "915 mm"
+   ],
+   [
+    11,
+    "920 mm"
+   ],
+   [
+    12,
+    "960 mm"
+   ],
+   [
+    13,
+    "1100 mm"
+   ]
+  ],
+  "M_TRACKCOND": [
+   [
+    0,
+    "Non stopping area. Initial state: stopping permitted"
+   ],
+   [
+    1,
+    "Tunnel stopping area. Initial state: no tunnel stopping area"
+   ],
+   [
+    2,
+    "Sound horn. Initial state: no request for sound horn"
+   ],
+   [
+    3,
+    "Powerless section - lower pantograph. Initial state: not powerless section"
+   ],
+   [
+    4,
+    "Radio hole (stop supervising T_NVCONTACT). Initial state: supervise T_NVCONTACT"
+   ],
+   [
+    5,
+    "Air tightness. Initial state: no request for air tightness"
+   ],
+   [
+    6,
+    "Switch off regenerative brake. Initial state: regenerative brake on"
+   ],
+   [
+    7,
+    "Switch off eddy current brake for service brake. Initial state: eddy current brake for service brake on"
+   ],
+   [
+    8,
+    "Switch off magnetic shoe brake. Initial state: magnetic shoe brake on"
+   ],
+   [
+    9,
+    "Powerless section - switch off the main power switch. Initial state: not powerless section"
+   ],
+   [
+    10,
+    "Switch off eddy current brake for emergency brake. Initial state: eddy current brake for emergency brake on"
+   ]
+  ],
+  "M_VOLTAGE": [
+   [
+    0,
+    "Line not fitted with any traction system"
+   ],
+   [
+    1,
+    "AC 25 kV 50 Hz"
+   ],
+   [
+    2,
+    "AC 15 kV 16.7 Hz"
+   ],
+   [
+    3,
+    "DC 3 kV"
+   ],
+   [
+    4,
+    "DC 1.5 kV"
+   ],
+   [
+    5,
+    "DC 600/750 V"
+   ]
+  ],
+  "M_VERSION": [
+   [
+    0,
+    "XXXX Previous versions according to e.g. EEIG SRS, UIC A200 SRS"
+   ],
+   [
+    1,
+    "0000 Version 1.0, introduced in SRS 1.2.0"
+   ],
+   [
+    2,
+    "0000 Version 2.0, introduced in SRS 3.3.0"
+   ],
+   [
+    7,
+    "1111 Reserved for future use (this is a valid value)"
+   ]
+  ],
+  "N_AXLE": [
+   [
+    1023,
+    "Unknown"
+   ]
+  ],
+  "N_PIG": [
+   [
+    0,
+    "I am the 1st"
+   ],
+   [
+    7,
+    "I am the 8th"
+   ]
+  ],
+  "N_TOTAL": [
+   [
+    0,
+    "1 balise in the group"
+   ],
+   [
+    7,
+    "8 balises in the group"
+   ]
+  ],
+  "NC_CDDIFF": [
+   [
+    0,
+    "Specific SSP applicable to Cant Deficiency 80 mm"
+   ],
+   [
+    1,
+    "Specific SSP applicable to Cant Deficiency 100 mm"
+   ],
+   [
+    2,
+    "Specific SSP applicable to Cant Deficiency 130 mm"
+   ],
+   [
+    3,
+    "Specific SSP applicable to Cant Deficiency 150 mm"
+   ],
+   [
+    4,
+    "Specific SSP applicable to Cant Deficiency 165 mm"
+   ],
+   [
+    5,
+    "Specific SSP applicable to Cant Deficiency 180 mm"
+   ],
+   [
+    6,
+    "Specific SSP applicable to Cant Deficiency 210 mm"
+   ],
+   [
+    7,
+    "Specific SSP applicable to Cant Deficiency 225 mm"
+   ],
+   [
+    8,
+    "Specific SSP applicable to Cant Deficiency 245 mm"
+   ],
+   [
+    9,
+    "Specific SSP applicable to Cant Deficiency 275 mm"
+   ],
+   [
+    10,
+    "Specific SSP applicable to Cant Deficiency 300 mm"
+   ]
+  ],
+  "NC_CDTRAIN": [
+   [
+    0,
+    "Cant Deficiency 80 mm"
+   ],
+   [
+    1,
+    "Cant Deficiency 100 mm"
+   ],
+   [
+    2,
+    "Cant Deficiency 130 mm"
+   ],
+   [
+    3,
+    "Cant Deficiency 150 mm"
+   ],
+   [
+    4,
+    "Cant Deficiency 165 mm"
+   ],
+   [
+    5,
+    "Cant Deficiency 180 mm"
+   ],
+   [
+    6,
+    "Cant Deficiency 210 mm"
+   ],
+   [
+    7,
+    "Cant Deficiency 225 mm"
+   ],
+   [
+    8,
+    "Cant Deficiency 245 mm"
+   ],
+   [
+    9,
+    "Cant Deficiency 275 mm"
+   ],
+   [
+    10,
+    "Cant Deficiency 300 mm"
+   ]
+  ],
+  "NC_DIFF": [
+   [
+    0,
+    "Specific SSP applicable to Freight train braked in P position"
+   ],
+   [
+    1,
+    "Specific SSP applicable to Freight train braked in G position"
+   ],
+   [
+    2,
+    "Specific SSP applicable to Passenger train"
+   ]
+  ],
+  "NC_TRAIN": [
+   [
+    14,
+    "bits 0 16382 Numbers"
+   ],
+   [
+    10,
+    "bits 0 1023 Numbers"
+   ]
+  ],
+  "NID_PRVLRBG": [
+   [
+    14,
+    "bits 0  16 382 Number"
+   ],
+   [
+    8,
+    "bits 0 255"
+   ]
+  ],
+  "Q_ASPECT": [
+   [
+    0,
+    "Stop if in SH mode"
+   ],
+   [
+    1,
+    "Go if in SH mode"
+   ]
+  ],
+  "Q_CONFTEXTDISPLAY": [
+   [
+    0,
+    "Driver acknowledgement always ends the text display, regardless of the end condition"
+   ],
+   [
+    1,
+    "Driver acknowledgement is an additional condition to end the display"
+   ]
+  ],
+  "Q_DANGERPOINT": [
+   [
+    0,
+    "No danger point information"
+   ],
+   [
+    1,
+    "Danger point information to follow"
+   ]
+  ],
+  "Q_DIFF": [
+   [
+    0,
+    "Cant Deficiency specific category"
+   ],
+   [
+    1,
+    "Other specific category, replaces the Cant Deficiency SSP"
+   ],
+   [
+    2,
+    "Other specific category, does not replace the Cant Deficiency SSP"
+   ]
+  ],
+  "Q_DIR": [
+   [
+    0,
+    "Reverse"
+   ],
+   [
+    1,
+    "Nominal"
+   ],
+   [
+    2,
+    "Both directions"
+   ]
+  ],
+  "Q_DIRLRBG": [
+   [
+    0,
+    "Reverse"
+   ],
+   [
+    1,
+    "Nominal"
+   ],
+   [
+    2,
+    "Unknown"
+   ]
+  ],
+  "Q_DIRTRAIN": [
+   [
+    0,
+    "Reverse"
+   ],
+   [
+    1,
+    "Nominal"
+   ],
+   [
+    2,
+    "Unknown"
+   ]
+  ],
+  "Q_DLRBG": [
+   [
+    0,
+    "Reverse"
+   ],
+   [
+    1,
+    "Nominal"
+   ],
+   [
+    2,
+    "Unknown"
+   ]
+  ],
+  "Q_EMERGENCYSTOP": [
+   [
+    0,
+    "Conditional Emergency Stop accepted, with update of current EOA/LOA (ref 3.10.2.2)"
+   ],
+   [
+    1,
+    "Conditional Emergency Stop accepted, with no update of current EOA/LOA (ref 3.10.2.2)"
+   ],
+   [
+    2,
+    "Not Relevant (Unconditional Emergency Stop) (ref 3.10.2.3)"
+   ],
+   [
+    3,
+    "Conditional Emergency Stop rejected because train has passed the emergency stop location (ref 3.10.2.2)"
+   ]
+  ],
+  "Q_ENDTIMER": [
+   [
+    0,
+    "No End section timer information"
+   ],
+   [
+    1,
+    "End section timer information to follow"
+   ]
+  ],
+  "Q_FRONT": [
+   [
+    0,
+    "Train length delay on validity end point of profile element."
+   ],
+   [
+    1,
+    "No train length delay on validity end point of profile element"
+   ]
+  ],
+  "Q_GDIR": [
+   [
+    0,
+    "downhill"
+   ],
+   [
+    1,
+    "uphill"
+   ]
+  ],
+  "Q_INFILL": [
+   [
+    0,
+    "Enter"
+   ],
+   [
+    1,
+    "Exit"
+   ]
+  ],
+  "Q_LENGTH": [
+   [
+    0,
+    "No train integrity information available"
+   ],
+   [
+    1,
+    "Train integrity  confirmed by integrity monitoring device"
+   ],
+   [
+    2,
+    "Train integrity confirmed by driver"
+   ],
+   [
+    3,
+    "Train integrity lost"
+   ]
+  ],
+  "Q_LGTLOC": [
+   [
+    0,
+    "Min safe rear end"
+   ],
+   [
+    1,
+    "Max safe front end"
+   ]
+  ],
+  "Q_LINK": [
+   [
+    0,
+    "Unlinked"
+   ],
+   [
+    1,
+    "Linked"
+   ]
+  ],
+  "Q_LINKORIENTATION": [
+   [
+    0,
+    "The balise group is seen by the train in reverse direction"
+   ],
+   [
+    1,
+    "The balise group is seen by the train in nominal direction"
+   ]
+  ],
+  "Q_LINKREACTION": [
+   [
+    0,
+    "Train trip"
+   ],
+   [
+    1,
+    "Apply service brake"
+   ],
+   [
+    2,
+    "No Reaction"
+   ]
+  ],
+  "Q_LOOPDIR": [
+   [
+    0,
+    "Opposite"
+   ],
+   [
+    1,
+    "Same"
+   ]
+  ],
+  "Q_LSSMA": [
+   [
+    0,
+    "Toggle off"
+   ],
+   [
+    1,
+    "Toggle on"
+   ]
+  ],
+  "Q_LXSTATUS": [
+   [
+    0,
+    "LX is protected"
+   ],
+   [
+    1,
+    "LX is not protected"
+   ]
+  ],
+  "Q_MAMODE": [
+   [
+    0,
+    "derive the SvL from the MA"
+   ],
+   [
+    1,
+    "beginning of mode profile to be considered as the SvL"
+   ]
+  ],
+  "Q_MEDIA": [
+   [
+    0,
+    "Balise"
+   ],
+   [
+    1,
+    "Loop"
+   ]
+  ],
+  "Q_MPOSITION": [
+   [
+    0,
+    "Opposite  (counting downwards if passed in nominal direction or counting upwards if passed in reverse direction)"
+   ],
+   [
+    1,
+    "Same (counting upwards if passed in nominal direction or counting downwards if passed in reverse direction)"
+   ]
+  ],
+  "Q_NEWCOUNTRY": [
+   [
+    0,
+    "Same country / railway administration, no NID_C follows"
+   ],
+   [
+    1,
+    "Not the same country / railway administration, NID_C follows"
+   ]
+  ],
+  "Q_NVDRIVER_ADHES": [
+   [
+    0,
+    "Not allowed"
+   ],
+   [
+    1,
+    "Allowed"
+   ]
+  ],
+  "Q_NVEMRRLS": [
+   [
+    0,
+    "Revoke emergency brake command at standstill"
+   ],
+   [
+    1,
+    "Revoke emergency brake command when permitted speed supervision limit is no longer exceeded"
+   ]
+  ],
+  "Q_NVGUIPERM": [
+   [
+    0,
+    "No"
+   ],
+   [
+    1,
+    "Yes"
+   ]
+  ],
+  "Q_NVINHSMICPERM": [
+   [
+    0,
+    "No"
+   ],
+   [
+    1,
+    "Yes"
+   ]
+  ],
+  "Q_NVKINT": [
+   [
+    0,
+    "No integrated correction factors follow"
+   ],
+   [
+    1,
+    "Integrated correction factors follow"
+   ]
+  ],
+  "Q_NVKVINTSET": [
+   [
+    0,
+    "Freight trains"
+   ],
+   [
+    1,
+    "Conventional passenger trains"
+   ]
+  ],
+  "Q_NVSBFBPERM": [
+   [
+    0,
+    "No"
+   ],
+   [
+    1,
+    "Yes"
+   ]
+  ],
+  "Q_NVSBTSMPERM": [
+   [
+    0,
+    "No"
+   ],
+   [
+    1,
+    "Yes"
+   ]
+  ],
+  "Q_ORIENTATION": [
+   [
+    0,
+    "Reverse"
+   ],
+   [
+    1,
+    "Nominal"
+   ]
+  ],
+  "Q_OVERLAP": [
+   [
+    0,
+    "No overlap information"
+   ],
+   [
+    1,
+    "Overlap information to follow"
+   ]
+  ],
+  "Q_PBDSR": [
+   [
+    0,
+    "EB intervention requested"
+   ],
+   [
+    1,
+    "SB intervention requested"
+   ]
+  ],
+  "Q_PLATFORM": [
+   [
+    0,
+    "Platform on left side"
+   ],
+   [
+    1,
+    "Platform on right side"
+   ],
+   [
+    2,
+    "Platform on both sides"
+   ]
+  ],
+  "Q_RBC": [
+   [
+    0,
+    "Terminate communication session"
+   ],
+   [
+    1,
+    "Establish communication session"
+   ]
+  ],
+  "Q_RIU": [
+   [
+    0,
+    "Terminate communication session"
+   ],
+   [
+    1,
+    "Establish communication session"
+   ]
+  ],
+  "Q_SCALE": [
+   [
+    0,
+    "10 cm scale"
+   ],
+   [
+    1,
+    "1 m scale"
+   ],
+   [
+    2,
+    "10 m scale"
+   ]
+  ],
+  "Q_SECTIONTIMER": [
+   [
+    0,
+    "No Section Timer information"
+   ],
+   [
+    1,
+    "Section Timer information to follow"
+   ]
+  ],
+  "Q_SLEEPSESSION": [
+   [
+    0,
+    "Ignore session establishment order"
+   ],
+   [
+    1,
+    "Execute session establishment order"
+   ]
+  ],
+  "Q_SRSTOP": [
+   [
+    0,
+    "Stop if in SR mode"
+   ],
+   [
+    1,
+    "Go if in SR mode"
+   ]
+  ],
+  "Q_SSCODE": [
+   [
+    15,
+    "Code reserved for test purposes"
+   ]
+  ],
+  "Q_STATUS": [
+   [
+    0,
+    "Invalid"
+   ],
+   [
+    1,
+    "Valid"
+   ],
+   [
+    2,
+    "Unknown"
+   ]
+  ],
+  "Q_STOPLX": [
+   [
+    0,
+    "No stop required"
+   ],
+   [
+    1,
+    "Stop required"
+   ]
+  ],
+  "Q_SUITABILITY": [
+   [
+    0,
+    "Loading gauge"
+   ],
+   [
+    1,
+    "Max axle load"
+   ],
+   [
+    2,
+    "Traction system"
+   ]
+  ],
+  "Q_TEXT": [
+   [
+    0,
+    "Level crossing not protected"
+   ],
+   [
+    1,
+    "Acknowledgement"
+   ]
+  ],
+  "Q_TEXTCLASS": [
+   [
+    0,
+    "Auxiliary Information"
+   ],
+   [
+    1,
+    "Important Information"
+   ]
+  ],
+  "Q_TEXTCONFIRM": [
+   [
+    0,
+    "No confirmation required"
+   ],
+   [
+    1,
+    "Confirmation required"
+   ],
+   [
+    2,
+    "Confirmation required: command application of the service brake when display end condition is fulfilled, unless the text has already been acknowledged by the driver"
+   ],
+   [
+    3,
+    "Confirmation required: command application of the emergency brake when display end condition is fulfilled, unless the text has already been acknowledged by the driver"
+   ]
+  ],
+  "Q_TEXTDISPLAY": [
+   [
+    0,
+    "No, display as soon as / until one of the events is fulfilled"
+   ],
+   [
+    1,
+    "Yes, display as soon as / until all events are fulfilled"
+   ]
+  ],
+  "Q_TEXTREPORT": [
+   [
+    0,
+    "No driver acknowledgement report required"
+   ],
+   [
+    1,
+    "Driver acknowledgement report required"
+   ]
+  ],
+  "Q_TRACKINIT": [
+   [
+    0,
+    "No initial states to be resumed,  profile to follow"
+   ],
+   [
+    1,
+    "Empty profile, initial states to be resumed"
+   ]
+  ],
+  "Q_UPDOWN": [
+   [
+    0,
+    "Down link telegram"
+   ],
+   [
+    1,
+    "Up link telegram"
+   ]
+  ],
+  "Q_VBCO": [
+   [
+    0,
+    "Remove the Virtual Balise Cover"
+   ],
+   [
+    1,
+    "Set the Virtual Balise Cover"
+   ]
+  ],
+  "T_CYCLOC": [
+   [
+    255,
+    "(infinity)"
+   ]
+  ],
+  "T_CYCRQST": [
+   [
+    255,
+    "No repetition"
+   ]
+  ],
+  "T_ENDTIMER": [
+   [
+    1023,
+    "(infinity)"
+   ]
+  ],
+  "T_EMA": [
+   [
+    1023,
+    "(infinity)"
+   ]
+  ],
+  "T_MAR": [
+   [
+    255,
+    "No MA request triggering with regards to this function"
+   ]
+  ],
+  "T_NVCONTACT": [
+   [
+    255,
+    "(infinity)"
+   ]
+  ],
+  "T_OL": [
+   [
+    1023,
+    "(infinity)"
+   ]
+  ],
+  "T_SECTIONTIMER": [
+   [
+    1023,
+    "(infinity)"
+   ]
+  ],
+  "T_TEXTDISPLAY": [
+   [
+    1023,
+    "Display of text not limited by time."
+   ]
+  ],
+  "T_TIMEOUTRQST": [
+   [
+    1023,
+    "No MA request triggering with regards to this function"
+   ]
+  ],
+  "T_TRAIN": [
+   [
+    4294967295,
+    "Unknown"
+   ]
+  ],
+  "V_MAMODE": [
+   [
+    127,
+    "Use the national speed value of the required mode"
+   ]
+  ]
+ },
+ "bits": {
+  "D_ADHESION": 15,
+  "D_AXLELOAD": 15,
+  "D_CURRENT": 15,
+  "D_CYCLOC": 15,
+  "D_DP": 15,
+  "D_EMERGENCYSTOP": 15,
+  "D_ENDTIMERSTARTLOC": 15,
+  "D_GRADIENT": 15,
+  "D_INFILL": 15,
+  "D_LEVELTR": 15,
+  "D_LINK": 15,
+  "D_LOC": 15,
+  "D_LOOP": 15,
+  "D_LRBG": 15,
+  "D_LX": 15,
+  "D_MAMODE": 15,
+  "D_NVOVTRP": 15,
+  "D_NVPOTRP": 15,
+  "D_NVROLL": 15,
+  "D_NVSTFF": 15,
+  "D_OL": 15,
+  "D_PBD": 15,
+  "D_PBDSR": 15,
+  "D_POSOFF": 15,
+  "D_RBCTR": 15,
+  "D_REF": 16,
+  "D_REVERSE": 15,
+  "D_SECTIONTIMERSTOPLOC": 15,
+  "D_SR": 15,
+  "D_STARTOL": 15,
+  "D_STARTREVERSE": 15,
+  "D_STATIC": 15,
+  "D_SUITABILITY": 15,
+  "D_TAFDISPLAY": 15,
+  "D_TEXTDISPLAY": 15,
+  "D_TRACKINIT": 15,
+  "D_TRACKCOND": 15,
+  "D_TRACTION": 15,
+  "D_TSR": 15,
+  "D_VALIDNV": 15,
+  "G_A": 8,
+  "G_PBDSR": 8,
+  "G_TSR": 8,
+  "L_ACKLEVELTR": 15,
+  "L_ACKMAMODE": 15,
+  "L_ADHESION": 15,
+  "L_AXLELOAD": 15,
+  "L_DOUBTOVER": 15,
+  "L_DOUBTUNDER": 15,
+  "L_ENDSECTION": 15,
+  "L_LOOP": 15,
+  "L_LX": 15,
+  "L_MAMODE": 15,
+  "L_MESSAGE": 10,
+  "L_NVKRINT": 5,
+  "L_PACKET": 13,
+  "L_PBDSR": 15,
+  "L_REVERSEAREA": 15,
+  "L_SECTION": 15,
+  "L_STOPLX": 15,
+  "L_TAFDISPLAY": 15,
+  "L_TEXT": 8,
+  "L_TEXTDISPLAY": 15,
+  "L_TRACKCOND": 15,
+  "L_TRAIN": 12,
+  "L_TRAININT": 15,
+  "L_TSR": 15,
+  "M_AIRTIGHT": 2,
+  "M_AXLELOADCAT": 7,
+  "M_CURRENT": 10,
+  "M_DUP": 2,
+  "M_ERROR": 8,
+  "M_LEVEL": 3,
+  "M_LEVELTEXTDISPLAY": 3,
+  "M_LEVELTR": 3,
+  "M_LINEGAUGE": 8,
+  "M_LOADINGGAUGE": 8,
+  "M_LOC": 3,
+  "M_MAMODE": 2,
+  "M_MCOUNT": 8,
+  "M_MODE": 4,
+  "M_MODETEXTDISPLAY": 4,
+  "M_NVAVADH": 5,
+  "M_NVCONTACT": 2,
+  "M_NVEBCL": 4,
+  "M_NVKRINT": 5,
+  "M_NVKTINT": 5,
+  "M_NVKVINT": 7,
+  "M_PLATFORM": 4,
+  "M_POSITION": 24,
+  "M_TRACKCOND": 4,
+  "M_VOLTAGE": 4,
+  "M_VERSION": 7,
+  "N_AXLE": 10,
+  "N_ITER": 5,
+  "N_PIG": 3,
+  "N_TOTAL": 3,
+  "NC_CDDIFF": 4,
+  "NC_CDTRAIN": 4,
+  "NC_DIFF": 4,
+  "NC_TRAIN": 15,
+  "NID_EM": 4,
+  "NID_LRBG": 14,
+  "NID_LTRBG": 14,
+  "NID_LX": 8,
+  "NID_MESSAGE": 8,
+  "NID_OPERATIONAL": 32,
+  "NID_PACKET": 8,
+  "NID_PRVLRBG": 14,
+  "NID_TEXTMESSAGE": 8,
+  "NID_TSR": 8,
+  "NID_VBCMK": 6,
+  "Q_DIFF": 2,
+  "Q_DIR": 2,
+  "Q_DIRLRBG": 2,
+  "Q_DIRTRAIN": 2,
+  "Q_DLRBG": 2,
+  "Q_LENGTH": 2,
+  "Q_LOCACC": 6,
+  "Q_LINKREACTION": 2,
+  "Q_MARQSTREASON": 5,
+  "Q_NVKVINTSET": 2,
+  "Q_NVLOCACC": 6,
+  "Q_PLATFORM": 2,
+  "Q_SCALE": 2,
+  "Q_SSCODE": 4,
+  "Q_STATUS": 2,
+  "Q_SUITABILITY": 2,
+  "Q_TEXT": 8,
+  "Q_TEXTCLASS": 2,
+  "Q_TEXTCONFIRM": 2,
+  "T_CYCLOC": 8,
+  "T_CYCRQST": 8,
+  "T_LSSMA": 8,
+  "T_ENDTIMER": 10,
+  "T_EMA": 10,
+  "T_MAR": 8,
+  "T_NVCONTACT": 8,
+  "T_NVOVTRP": 8,
+  "T_OL": 10,
+  "T_SECTIONTIMER": 10,
+  "T_TEXTDISPLAY": 10,
+  "T_TIMEOUTRQST": 10,
+  "T_TRAIN": 32,
+  "T_VBC": 8,
+  "V_AXLELOAD": 7,
+  "V_DIFF": 7,
+  "V_EMA": 7,
+  "V_LX": 7,
+  "V_MAIN": 7,
+  "V_MAMODE": 7,
+  "V_MAXTRAIN": 7,
+  "V_NVALLOWOVTRP": 7,
+  "V_NVKVINT": 7,
+  "V_NVLIMSUPERV": 7,
+  "V_NVONSIGHT": 7,
+  "V_NVSUPOVTRP": 7,
+  "V_NVREL": 7,
+  "V_NVSHUNT": 7,
+  "V_NVSTFF": 7,
+  "V_NVUNFIT": 7,
+  "V_RELEASEDP": 7,
+  "V_RELEASEOL": 7,
+  "V_REVERSE": 7,
+  "V_STATIC": 7,
+  "V_TRAIN": 7,
+  "V_TSR": 7,
+  "X_TEXT": 8
+ }
+}

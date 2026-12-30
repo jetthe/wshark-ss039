@@ -31,19 +31,23 @@ It decodes the RBC/RBC handover protocol used between Radio Block Centres:
 - The **Life Sign (223)** uses its own shortened header (message id, length, `NID_C`, `NID_RBC`,
   `T_RBC` — 74 bits, no engine/border identities and no `M_ACK`), as defined in SUBSET-039 v3.2.0.
 - Decoding of the SUBSET-026 packets used by NRBC messages: `NID_PACKET`, `Q_DIR`, `L_PACKET`
-  (in bits) and `Q_SCALE`, plus the packet content as hex. Packet 255 (End of Information) and
-  final padding are shown.
+  (in bits) and `Q_SCALE`, **plus the packet content decoded variable by variable** for all 21
+  packet types used by NRBC messages (track-to-train and train-to-track). This includes `N_ITER`
+  loops (also nested loops) and qualifier-controlled fields, with enum value names from
+  SUBSET-026 chapter 7 where available. Packet 255 (End of Information) and final padding are shown.
 - **Direction-aware packet layouts**: packets 2 and 5 exist in both directions with different
   structures (e.g. packet 5 is *Linking* track-to-train in an RRI, but *Train running number*
   train-to-track in message 208). The dissector selects the layout from the message context.
-- Every tree field is annotated with its exact bit range, counted from the start of the NRBC
-  message, to make comparison with the SUBSET-039 tables easy.
+- Repeated packet fields are annotated with their iteration path (e.g. `[iter 0/2]`), and every
+  tree field carries its exact bit range, counted from the start of the NRBC message, to make
+  comparison with the SUBSET-026 tables easy.
 - Consistency and conformance validation: `L_MESSAGE` must match the actual payload length and
   the parsed content (including padding); mandatory/allowed packets per message type and the
   "no duplicate packet type except 65, 66 and 88" rule are checked. Messages that violate these
   rules are not dissected, which also keeps heuristic false positives very rare.
 - Filterable fields, e.g. `nrbc.message_id`, `nrbc.nid_rbc`, `nrbc.nid_engine`, `nrbc.t_rbc`,
-  `nrbc.d_remaindistance`, `nrbc.n_remainlx`, `nrbc.packet.id`.
+  `nrbc.d_remaindistance`, `nrbc.n_remainlx`, `nrbc.packet.id`, and all packet content fields
+  as `nrbc.pkt.<variable>` (e.g. `nrbc.pkt.nid_operational`, `nrbc.pkt.n_iter`).
 
 ## Changes from the SUBSET-039 v2.3.0 version of this script
 
@@ -93,9 +97,12 @@ Preferences (Wireshark → Preferences → Protocols → NRBC):
   the SUBSET-098 RBC-RBC safe communication interface (EN 50159 "black channel"), which has
   since been updated to v4.0.0; SUBSET-098 itself is not decoded. Set the payload offset
   preference to skip those wrapper bytes, or capture at the NRBC interface.
-- **Packet contents are not decoded variable by variable**: those layouts are defined in
-  SUBSET-026 chapter 7, not in SUBSET-039. The dissector shows each packet's header fields and
-  its content as hex (repacked from the exact bit offset).
+- **Packet contents are decoded variable by variable** using the layouts in
+  `tests/packet_layouts.py` (SUBSET-026 chapter 7), which are the single source of truth shared
+  with the test suite. The Lua tables inside `subset039_nrbc.lua` are generated from those
+  layouts and from `tests/enums.json` (value names extracted from SUBSET-026) with
+  `tests/generate_lua_layouts.py`. Packet types without a known layout, or content that does not
+  match the layout exactly, are shown as raw hex instead.
 - Only the packet types listed in SUBSET-039 v3.2.0 §5.5 are recognized. Messages containing
   other packet types, or violating the SUBSET-039 message rules, are left for other dissectors.
 - Other updated references do not affect the decoding: SUBSET-035 (new reference, STM FFFIS)
@@ -121,3 +128,10 @@ where M_VOLTAGE is zero so that NID_CTRACTION is correctly omitted. An M221 samp
 exercises the nested iteration levels of packet 27: 4 category difference entries, 5 static
 speed profile changes, and 2–7 category difference entries per change, covering both Q_DIFF
 branches.
+
+The expected decoded fields of every generated packet are computed by an independent Python
+reference decoder (`tests/packet_decoder.py`) using the same shared layouts, and `compare.py`
+verifies every decoded packet content field, in order, via tshark's PDML output. The Lua layout,
+field-bit and enum tables inside `subset039_nrbc.lua` can be regenerated with
+`python3 tests/generate_lua_layouts.py` (reading `tests/packet_layouts.py` and
+`tests/enums.json`).
