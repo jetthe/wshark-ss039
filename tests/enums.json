@@ -873,11 +873,11 @@
   "NC_DIFF": [
    [
     0,
-    "Specific SSP applicable to Freight train braked in \u201cP\u201d position"
+    "Specific SSP applicable to Freight train braked in P position"
    ],
    [
     1,
-    "Specific SSP applicable to Freight train braked in \u201cG\u201d position"
+    "Specific SSP applicable to Freight train braked in G position"
    ],
    [
     2,
@@ -1429,11 +1429,11 @@
   "Q_TEXT": [
    [
     0,
-    "\u201cLevel crossing not protected\u201d"
+    "Level crossing not protected"
    ],
    [
     1,
-    "\u201cAcknowledgement\u201d 2-255 Spare"
+    "Acknowledgement 2-255 Spare"
    ]
   ],
   "Q_TEXTCLASS": [
