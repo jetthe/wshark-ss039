@@ -43,11 +43,15 @@ It decodes the RBC/RBC handover protocol used between Radio Block Centres:
   comparison with the SUBSET-026 tables easy.
 - Consistency and conformance validation: `L_MESSAGE` must match the actual payload length and
   the parsed content (including padding); mandatory/allowed packets per message type and the
-  "no duplicate packet type except 65, 66 and 88" rule are checked. Messages that violate these
-  rules are not dissected, which also keeps heuristic false positives very rare.
+  "no duplicate packet type except 65, 66 and 88" rule are checked. Invalid recognized NRBC
+  messages are claimed and highlighted with a filterable expert error and raw payload data.
+  Unknown, disallowed, duplicate, or undecodable packets inside a recognized message are also
+  highlighted and shown with raw hex instead of being passed to other dissectors.
 - Filterable fields, e.g. `nrbc.message_id`, `nrbc.nid_rbc`, `nrbc.nid_engine`, `nrbc.t_rbc`,
   `nrbc.d_remaindistance`, `nrbc.n_remainlx`, `nrbc.packet.id`, and all packet content fields
-  as `nrbc.pkt.<variable>` (e.g. `nrbc.pkt.nid_operational`, `nrbc.pkt.n_iter`).
+  as `nrbc.pkt.<variable>` (e.g. `nrbc.pkt.nid_operational`, `nrbc.pkt.n_iter`). Expert notices
+  are filterable as `nrbc.message.error`, `nrbc.packet.error`, and `nrbc.packet.undecoded`;
+  `nrbc.message.raw` contains the raw payload of a fatally invalid message.
 
 ## Changes from the SUBSET-039 v2.3.0 version of this script
 
@@ -79,9 +83,11 @@ or load it with tshark:
 tshark -r capture.pcap -X lua_script:subset039_nrbc.lua
 ```
 
-The script registers **heuristic dissectors for TCP and UDP**. NRBC traffic is recognized by
-the message identifier plus strict length/structure validation, so no port configuration is
-needed. If heuristic dissection is disabled in your setup, enable **NRBC** under
+The script registers **heuristic dissectors for TCP and UDP**. Known NRBC message identifiers
+are claimed even when validation fails so that conformance errors remain visible. An unknown
+identifier is claimed only when `L_MESSAGE` matches the payload length and the minimum header
+size is plausible; other payloads remain eligible for other dissectors. No port configuration
+is needed. If heuristic dissection is disabled in your setup, enable **NRBC** under
 *Analyze → Enabled Protocols*.
 
 Preferences (Wireshark → Preferences → Protocols → NRBC):
