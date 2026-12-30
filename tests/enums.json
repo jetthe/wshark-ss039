@@ -27,25 +27,25 @@
   "D_NVROLL": [
    [
     32767,
-    "\uf0a5"
+    "(infinity)"
    ]
   ],
   "D_NVSTFF": [
    [
     32767,
-    "\uf0a5"
+    "(infinity)"
    ]
   ],
   "D_REVERSE": [
    [
     32767,
-    "\uf0a5"
+    "(infinity)"
    ]
   ],
   "D_SR": [
    [
     32767,
-    "\uf0a5"
+    "(infinity)"
    ]
   ],
   "D_TEXTDISPLAY": [
@@ -87,7 +87,7 @@
   "L_MAMODE": [
    [
     32767,
-    "\uf0a5"
+    "(infinity)"
    ]
   ],
   "L_NVKRINT": [
@@ -1517,7 +1517,7 @@
   "T_CYCLOC": [
    [
     255,
-    "\uf0a5"
+    "(infinity)"
    ]
   ],
   "T_CYCRQST": [
@@ -1529,13 +1529,13 @@
   "T_ENDTIMER": [
    [
     1023,
-    "\uf0a5"
+    "(infinity)"
    ]
   ],
   "T_EMA": [
    [
     1023,
-    "\uf0a5"
+    "(infinity)"
    ]
   ],
   "T_MAR": [
@@ -1547,19 +1547,19 @@
   "T_NVCONTACT": [
    [
     255,
-    "\uf0a5"
+    "(infinity)"
    ]
   ],
   "T_OL": [
    [
     1023,
-    "\uf0a5"
+    "(infinity)"
    ]
   ],
   "T_SECTIONTIMER": [
    [
     1023,
-    "\uf0a5"
+    "(infinity)"
    ]
   ],
   "T_TEXTDISPLAY": [
