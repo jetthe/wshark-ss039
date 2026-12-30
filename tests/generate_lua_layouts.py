@@ -18,7 +18,6 @@ enums = data['enums']
 
 # ---- clean enum names ----
 def clean_name(name):
-    name = name.replace('\uf0a5', '(infinity)')
     # remove trailing spare/range annotations
     name = re.sub(r'\s+[–-]?\s*\d+\s*-\s*\d+\s+Spare.*$', '', name)
     name = re.sub(r'\s+[–-]?\s*[01]+\s+Spare.*$', '', name)
