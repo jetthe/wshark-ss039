@@ -8,6 +8,8 @@ import json
 import struct
 from pathlib import Path
 
+from packet_decoder import decode_packet
+
 HERE = Path(__file__).resolve().parent
 
 
@@ -139,6 +141,7 @@ def build_packet(pid, content, context, with_dir=True, with_scale=True, dir_val=
         "scale": scale_val if with_scale else None,
         "content_bits": len(content),
         "content_hex": bits_to_hex(content.bits),
+        "fields": decode_packet(pid, context, content.bits),
     }
     return w
 
@@ -153,27 +156,38 @@ def empty_body():
 # packet27_nested exercises the nested difference iterations.
 # ---------------------------------------------------------------------------
 def packet15():
+    # Packet 15 Level 2/3 Movement Authority, minimal complete content:
+    # no MA section iterations and all qualifiers zero (conditional fields omitted).
     c = BitWriter()
     c.put(50, 7)
     c.put(100, 10)
     c.put(0, 5)
+    c.put(1000, 15)
+    c.put(0, 1)
+    c.put(0, 1)
+    c.put(0, 1)
+    c.put(0, 1)
     return build_packet(15, c, "track2train")
 
 
-# Packet 21 Gradient Profile (simplified content; see packet21_max).
+# Packet 21 Gradient Profile (minimal complete content).
 def packet21():
     c = BitWriter()
     c.put(200, 15)
+    c.put(1, 1)
     c.put(0xA5, 8)
+    c.put(0, 5)
     return build_packet(21, c, "track2train")
 
 
-# Packet 27 International Static Speed Profile (simplified content).
+# Packet 27 International Static Speed Profile (minimal complete content).
 def packet27():
     c = BitWriter()
     c.put(300, 15)
     c.put(70, 7)
     c.put(1, 1)
+    c.put(0, 5)
+    c.put(0, 5)
     return build_packet(27, c, "track2train")
 
 
@@ -210,11 +224,19 @@ def packet80():
 
 # Packet 11 Train data (train to track), minimal content.
 def packet11():
+    # Packet 11 Train data (train to track), minimal complete content with both
+    # iteration counters zero.
     c = BitWriter()
     c.put(1, 4)
     c.put(100, 15)
     c.put(400, 12)
     c.put(120, 7)
+    c.put(2, 8)
+    c.put(3, 7)
+    c.put(1, 2)
+    c.put(4, 10)
+    c.put(0, 5)
+    c.put(0, 5)
     return build_packet(11, c, "train2track", with_dir=False, with_scale=False)
 
 
@@ -411,7 +433,7 @@ def packet27_nested():
         if q_diff == 0:
             c.put(n + 1, 4)
         else:
-            c.put(n + 5, 4)
+            c.put(n % 3, 4)
         c.put(10 + n, 7)
     c.put(5, 5)
     m_counts = [2, 3, 4, 5, 7]
@@ -426,17 +448,63 @@ def packet27_nested():
             if q_diff == 0:
                 c.put(m + 1, 4)
             else:
-                c.put(m + 5, 4)
+                c.put((k + m) % 3, 4)
             c.put(5 + m, 7)
     return build_packet(27, c, "track2train")
 
 
 # Packet 3 National Values, minimal content (N_ITER = 0).
 def packet3_min():
+    # Packet 3 National Values, complete content: one additional national area
+    # identity (N_ITER = 1) and the full set of national values with
+    # Q_NVKINT = 1 and Q_NVKVINTSET = 1; the nested KINT iterations are zero.
     c = BitWriter()
     c.put(5000, 15)
     c.put(1, 10)
+    c.put(1, 5)
+    c.put(2, 10)
+    c.put(50, 7)
+    c.put(45, 7)
+    c.put(50, 7)
+    c.put(50, 7)
+    c.put(0, 7)
+    c.put(50, 7)
+    c.put(1000, 15)
+    c.put(1, 1)
+    c.put(0, 1)
+    c.put(1, 1)
+    c.put(0, 1)
+    c.put(0, 1)
+    c.put(120, 7)
+    c.put(100, 7)
+    c.put(2000, 15)
+    c.put(100, 8)
+    c.put(1500, 15)
+    c.put(1, 2)
+    c.put(50, 8)
+    c.put(1, 1)
+    c.put(500, 15)
+    c.put(1, 1)
+    c.put(10, 6)
+    c.put(20, 6)
+    c.put(30, 6)
+    c.put(2, 6)
+    c.put(5, 5)
+    c.put(3, 4)
+    c.put(1, 1)
+    c.put(1, 2)
+    c.put(5, 6)
+    c.put(8, 6)
+    c.put(0, 7)
+    c.put(3, 7)
+    c.put(5, 7)
     c.put(0, 5)
+    c.put(0, 5)
+    c.put(0, 5)
+    c.put(0, 5)
+    c.put(2, 5)
+    c.put(0, 5)
+    c.put(1, 5)
     return build_packet(3, c, "track2train")
 
 

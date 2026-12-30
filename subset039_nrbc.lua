@@ -20,12 +20,21 @@
 --      Bit fields are shown with their exact bit range and with the byte
 --      range they overlap, because Wireshark tree items are byte based.
 --
+-- Packet contents are decoded variable by variable using PACKET_LAYOUTS, which
+-- is generated from tests/packet_layouts.py (see tests/generate_lua_layouts.py).
+-- This covers every SUBSET-026 packet used by NRBC messages, including N_ITER
+-- loops (also nested loops) and qualifier-controlled fields. Repeated fields
+-- are annotated with their iteration path (e.g. [iter 0/2]). If a packet has no
+-- known layout, or decoding does not consume exactly the packet content, the
+-- content is shown as raw hex instead.
+--
 -- Scope: only the current message language is decoded. The older system
 -- version formats (SUBSET-039 chapter 6 and annexes) and the SUBSET-098
 -- safe communication wrapper are not decoded; use the "offset" preference
 -- to skip wrapper bytes in front of the NRBC message.
 
 local nrbc = Proto("nrbc", "ERTMS/ETCS NRBC Message (SUBSET-039 v3.2.0)")
+local nrbc_packet = Proto("nrbc_packet", "NRBC Packet (SUBSET-026 content)")
 
 -- NRBC message identifiers (NID_NRBCMESSAGE), SUBSET-039 v3.2.0 table 14.
 local MSG_NAMES = {
@@ -175,6 +184,606 @@ nrbc.fields = {
 }
 
 -- User preferences, visible in Wireshark under Protocols -> NRBC.
+-- Auto-generated from tests/packet_layouts.py and SUBSET-026 v3.6.0 chapter 7.
+-- Do not edit manually; regenerate with tests/generate_lua_layouts.py.
+
+local FIELD_BITS = {
+  A_NVMAXREDADH1 = 6,
+  A_NVMAXREDADH2 = 6,
+  A_NVMAXREDADH3 = 6,
+  A_NVP12 = 6,
+  A_NVP23 = 6,
+  D_ADHESION = 15,
+  D_AXLELOAD = 15,
+  D_CURRENT = 15,
+  D_DP = 15,
+  D_ENDTIMERSTARTLOC = 15,
+  D_GRADIENT = 15,
+  D_LEVELTR = 15,
+  D_LINK = 15,
+  D_LX = 15,
+  D_MAMODE = 15,
+  D_NVOVTRP = 15,
+  D_NVPOTRP = 15,
+  D_NVROLL = 15,
+  D_NVSTFF = 15,
+  D_OL = 15,
+  D_PBD = 15,
+  D_PBDSR = 15,
+  D_SECTIONTIMERSTOPLOC = 15,
+  D_STARTOL = 15,
+  D_STATIC = 15,
+  D_SUITABILITY = 15,
+  D_TRACKCOND = 15,
+  D_TRACKINIT = 15,
+  D_TRACTION = 15,
+  D_TSR = 15,
+  D_VALIDNV = 15,
+  G_A = 8,
+  G_PBDSR = 8,
+  L_ACKLEVELTR = 15,
+  L_ACKMAMODE = 15,
+  L_ADHESION = 15,
+  L_AXLELOAD = 15,
+  L_ENDSECTION = 15,
+  L_LX = 15,
+  L_MAMODE = 15,
+  L_NVKRINT = 5,
+  L_PBDSR = 15,
+  L_SECTION = 15,
+  L_STOPLX = 15,
+  L_TRACKCOND = 15,
+  L_TRAIN = 12,
+  L_TSR = 15,
+  M_ADHESION = 1,
+  M_AIRTIGHT = 2,
+  M_AXLELOADCAT = 7,
+  M_CURRENT = 10,
+  M_LEVELTR = 3,
+  M_LINEGAUGE = 8,
+  M_LOADINGGAUGE = 8,
+  M_MAMODE = 2,
+  M_NVAVADH = 5,
+  M_NVCONTACT = 2,
+  M_NVDERUN = 1,
+  M_NVEBCL = 4,
+  M_NVKRINT = 5,
+  M_NVKTINT = 5,
+  M_NVKVINT = 7,
+  M_PLATFORM = 4,
+  M_TRACKCOND = 4,
+  M_VERSION = 7,
+  M_VOLTAGE = 4,
+  NC_CDDIFF = 4,
+  NC_CDTRAIN = 4,
+  NC_DIFF = 4,
+  NC_TRAIN = 15,
+  NID_BG = 14,
+  NID_C = 10,
+  NID_CTRACTION = 10,
+  NID_LX = 8,
+  NID_NTC = 8,
+  NID_OPERATIONAL = 32,
+  NID_TSR = 8,
+  N_AXLE = 10,
+  N_ITER = 5,
+  Q_DANGERPOINT = 1,
+  Q_DIFF = 2,
+  Q_ENDTIMER = 1,
+  Q_FRONT = 1,
+  Q_GDIR = 1,
+  Q_LINKORIENTATION = 1,
+  Q_LINKREACTION = 2,
+  Q_LOCACC = 6,
+  Q_LXSTATUS = 1,
+  Q_MAMODE = 1,
+  Q_NEWCOUNTRY = 1,
+  Q_NVDRIVER_ADHES = 1,
+  Q_NVEMRRLS = 1,
+  Q_NVGUIPERM = 1,
+  Q_NVINHSMICPERM = 1,
+  Q_NVKINT = 1,
+  Q_NVKVINTSET = 2,
+  Q_NVLOCACC = 6,
+  Q_NVSBFBPERM = 1,
+  Q_NVSBTSMPERM = 1,
+  Q_OVERLAP = 1,
+  Q_PBDSR = 1,
+  Q_PLATFORM = 2,
+  Q_SECTIONTIMER = 1,
+  Q_STOPLX = 1,
+  Q_SUITABILITY = 2,
+  Q_TRACKINIT = 1,
+  T_EMA = 10,
+  T_ENDTIMER = 10,
+  T_NVCONTACT = 8,
+  T_NVOVTRP = 8,
+  T_OL = 10,
+  T_SECTIONTIMER = 10,
+  V_AXLELOAD = 7,
+  V_DIFF = 7,
+  V_EMA = 7,
+  V_LX = 7,
+  V_MAMODE = 7,
+  V_MAXTRAIN = 7,
+  V_NVALLOWOVTRP = 7,
+  V_NVKVINT = 7,
+  V_NVLIMSUPERV = 7,
+  V_NVONSIGHT = 7,
+  V_NVREL = 7,
+  V_NVSHUNT = 7,
+  V_NVSTFF = 7,
+  V_NVSUPOVTRP = 7,
+  V_NVUNFIT = 7,
+  V_RELEASEDP = 7,
+  V_RELEASEOL = 7,
+  V_STATIC = 7,
+  V_TSR = 7,
+}
+
+local ENUMS = {
+  M_ADHESION = { [0]="Slippery rail", [1]="Non slippery rail" },
+  M_AIRTIGHT = { [0]="Not fitted", [1]="Fitted" },
+  M_AXLELOADCAT = { [0]="A", [1]="HS17", [2]="B1", [3]="B2", [4]="C2", [5]="C3", [6]="C4", [7]="D2", [8]="D3", [9]="D4", [10]="D4XL", [11]="E4", [12]="E5" },
+  M_LEVELTR = { [0]="Level 0", [1]="Level NTC specified by NID_NTC", [2]="Level 1", [3]="Level 2", [4]="Level 3" },
+  M_LOADINGGAUGE = { [0]="The train does not fit to any of the interoperable loading gauge profiles", [1]="G1", [2]="GA", [3]="GB", [4]="GC" },
+  M_MAMODE = { [0]="On Sight", [1]="Shunting", [2]="Limited Supervision" },
+  M_NVCONTACT = { [0]="Train trip", [1]="Apply service brake", [2]="No Reaction" },
+  M_NVDERUN = { [0]="No", [1]="Yes" },
+  M_NVEBCL = { [0]="Confidence level = 50 %", [1]="Confidence level = 90 %", [2]="Confidence level = 99 %", [3]="Confidence level = 99.9 %", [4]="Confidence level = 99.99%", [5]="Confidence level = 99.999 %", [6]="Confidence level = 99.9999 %", [7]="Confidence level = 99.99999 %", [8]="Confidence level = 99.999999 %", [9]="Confidence level = 99.9999999 %" },
+  M_PLATFORM = { [0]="200 mm", [1]="300-380 mm", [2]="550 mm", [3]="580 mm", [4]="680 mm", [5]="685 mm", [6]="730 mm", [7]="760 mm", [8]="840 mm", [9]="900 mm", [10]="915 mm", [11]="920 mm", [12]="960 mm", [13]="1100 mm" },
+  M_TRACKCOND = { [0]="Non stopping area. Initial state: stopping permitted", [1]="Tunnel stopping area. Initial state: no tunnel stopping area", [2]="Sound horn. Initial state: no request for sound horn", [3]="Powerless section – lower pantograph. Initial state: not powerless section", [4]="Radio hole (stop supervising T_NVCONTACT). Initial state: supervise T_NVCONTACT", [5]="Air tightness. Initial state: no request for air tightness", [6]="Switch off regenerative brake. Initial state: regenerative brake on", [7]="Switch off eddy current brake for service brake. Initial state: eddy current brake for service brake on", [8]="Switch off magnetic shoe brake. Initial state: magnetic shoe brake on", [9]="Powerless section – switch off the main power switch. Initial state: not powerless section", [10]="Switch off eddy current brake for emergency brake. Initial state: eddy current brake for emergency brake on", [11]="1111 Spare" },
+  M_VOLTAGE = { [0]="Line not fitted with any traction system", [1]="AC 25 kV 50 Hz", [2]="AC 15 kV 16.7 Hz", [3]="DC 3 kV", [4]="DC 1.5 kV", [5]="DC 600/750 V" },
+  NC_CDDIFF = { [0]="Specific SSP applicable to Cant Deficiency 80 mm", [1]="Specific SSP applicable to Cant Deficiency 100 mm", [2]="Specific SSP applicable to Cant Deficiency 130 mm", [3]="Specific SSP applicable to Cant Deficiency 150 mm", [4]="Specific SSP applicable to Cant Deficiency 165 mm", [5]="Specific SSP applicable to Cant Deficiency 180 mm", [6]="Specific SSP applicable to Cant Deficiency 210 mm", [7]="Specific SSP applicable to Cant Deficiency 225 mm", [8]="Specific SSP applicable to Cant Deficiency 245 mm", [9]="Specific SSP applicable to Cant Deficiency 275 mm", [10]="Specific SSP applicable to Cant Deficiency 300 mm", [11]="15 Spare" },
+  NC_CDTRAIN = { [0]="Cant Deficiency 80 mm", [1]="Cant Deficiency 100 mm", [2]="Cant Deficiency 130 mm", [3]="Cant Deficiency 150 mm", [4]="Cant Deficiency 165 mm", [5]="Cant Deficiency 180 mm", [6]="Cant Deficiency 210 mm", [7]="Cant Deficiency 225 mm", [8]="Cant Deficiency 245 mm", [9]="Cant Deficiency 275 mm", [10]="Cant Deficiency 300 mm", [11]="15 Spare" },
+  NC_DIFF = { [0]="Specific SSP applicable to Freight train braked in “P” position", [1]="Specific SSP applicable to Freight train braked in “G” position", [2]="Specific SSP applicable to Passenger train" },
+  Q_DANGERPOINT = { [0]="No danger point information", [1]="Danger point information to follow" },
+  Q_DIFF = { [0]="Cant Deficiency specific category", [1]="Other specific category, replaces the Cant Deficiency SSP", [2]="Other specific category, does not replace the Cant Deficiency SSP" },
+  Q_ENDTIMER = { [0]="No End section timer information", [1]="End section timer information to follow" },
+  Q_FRONT = { [0]="Train length delay on validity end point of profile element.", [1]="No train length delay on validity end point of profile element" },
+  Q_GDIR = { [0]="downhill", [1]="uphill" },
+  Q_LINKORIENTATION = { [0]="The balise group is seen by the train in reverse direction", [1]="The balise group is seen by the train in nominal direction" },
+  Q_LINKREACTION = { [0]="Train trip", [1]="Apply service brake", [2]="No Reaction" },
+  Q_LXSTATUS = { [0]="LX is protected", [1]="LX is not protected" },
+  Q_MAMODE = { [0]="derive the SvL from the MA", [1]="beginning of mode profile to be considered as the SvL" },
+  Q_NEWCOUNTRY = { [0]="Same country / railway administration, no NID_C follows", [1]="Not the same country / railway administration, NID_C follows" },
+  Q_NVDRIVER_ADHES = { [0]="Not allowed", [1]="Allowed" },
+  Q_NVEMRRLS = { [0]="Revoke emergency brake command at standstill", [1]="Revoke emergency brake command when permitted speed supervision limit is no longer exceeded" },
+  Q_NVGUIPERM = { [0]="No", [1]="Yes" },
+  Q_NVINHSMICPERM = { [0]="No", [1]="Yes" },
+  Q_NVKINT = { [0]="No integrated correction factors follow", [1]="Integrated correction factors follow" },
+  Q_NVKVINTSET = { [0]="Freight trains", [1]="Conventional passenger trains" },
+  Q_NVSBFBPERM = { [0]="No", [1]="Yes" },
+  Q_NVSBTSMPERM = { [0]="No", [1]="Yes" },
+  Q_OVERLAP = { [0]="No overlap information", [1]="Overlap information to follow" },
+  Q_PBDSR = { [0]="EB intervention requested", [1]="SB intervention requested" },
+  Q_PLATFORM = { [0]="Platform on left side", [1]="Platform on right side", [2]="Platform on both sides" },
+  Q_SECTIONTIMER = { [0]="No Section Timer information", [1]="Section Timer information to follow" },
+  Q_STOPLX = { [0]="No stop required", [1]="Stop required" },
+  Q_SUITABILITY = { [0]="Loading gauge", [1]="Max axle load", [2]="Traction system" },
+  Q_TRACKINIT = { [0]="No initial states to be resumed,  profile to follow", [1]="Empty profile, initial states to be resumed" },
+}
+
+local PACKET_LAYOUTS = {
+  ["2|train2track"] = {
+  {kind="field", name="M_VERSION", bits=7},
+  {kind="iter", label="N_ITER", body={
+    {kind="field", name="M_VERSION", bits=7}
+  }}
+},
+  ["3|track2train"] = {
+  {kind="field", name="D_VALIDNV", bits=15},
+  {kind="field", name="NID_C", bits=10},
+  {kind="iter", label="N_ITER", body={
+    {kind="field", name="NID_C", bits=10}
+  }},
+  {kind="field", name="V_NVSHUNT", bits=7},
+  {kind="field", name="V_NVSTFF", bits=7},
+  {kind="field", name="V_NVONSIGHT", bits=7},
+  {kind="field", name="V_NVLIMSUPERV", bits=7},
+  {kind="field", name="V_NVUNFIT", bits=7},
+  {kind="field", name="V_NVREL", bits=7},
+  {kind="field", name="D_NVROLL", bits=15},
+  {kind="field", name="Q_NVSBTSMPERM", bits=1},
+  {kind="field", name="Q_NVEMRRLS", bits=1},
+  {kind="field", name="Q_NVGUIPERM", bits=1},
+  {kind="field", name="Q_NVSBFBPERM", bits=1},
+  {kind="field", name="Q_NVINHSMICPERM", bits=1},
+  {kind="field", name="V_NVALLOWOVTRP", bits=7},
+  {kind="field", name="V_NVSUPOVTRP", bits=7},
+  {kind="field", name="D_NVOVTRP", bits=15},
+  {kind="field", name="T_NVOVTRP", bits=8},
+  {kind="field", name="D_NVPOTRP", bits=15},
+  {kind="field", name="M_NVCONTACT", bits=2},
+  {kind="field", name="T_NVCONTACT", bits=8},
+  {kind="field", name="M_NVDERUN", bits=1},
+  {kind="field", name="D_NVSTFF", bits=15},
+  {kind="field", name="Q_NVDRIVER_ADHES", bits=1},
+  {kind="field", name="A_NVMAXREDADH1", bits=6},
+  {kind="field", name="A_NVMAXREDADH2", bits=6},
+  {kind="field", name="A_NVMAXREDADH3", bits=6},
+  {kind="field", name="Q_NVLOCACC", bits=6},
+  {kind="field", name="M_NVAVADH", bits=5},
+  {kind="field", name="M_NVEBCL", bits=4},
+  {kind="field", name="Q_NVKINT", bits=1},
+  {kind="if", var="Q_NVKINT", eq=1, then_body={
+    {kind="field", name="Q_NVKVINTSET", bits=2},
+    {kind="field", name="A_NVP12", bits=6, cond={op="eq", var="Q_NVKVINTSET", value=1}},
+    {kind="field", name="A_NVP23", bits=6, cond={op="eq", var="Q_NVKVINTSET", value=1}},
+    {kind="field", name="V_NVKVINT", bits=7},
+    {kind="field", name="M_NVKVINT", bits=7},
+    {kind="field", name="M_NVKVINT", bits=7, cond={op="eq", var="Q_NVKVINTSET", value=1}},
+    {kind="iter", label="N_ITER", body={
+      {kind="field", name="V_NVKVINT", bits=7},
+      {kind="field", name="M_NVKVINT", bits=7},
+      {kind="field", name="M_NVKVINT", bits=7, cond={op="eq", var="Q_NVKVINTSET", value=1}}
+    }},
+    {kind="iter", label="N_ITER", body={
+      {kind="field", name="Q_NVKVINTSET", bits=2},
+      {kind="field", name="A_NVP12", bits=6, cond={op="eq", var="Q_NVKVINTSET", value=1}},
+      {kind="field", name="A_NVP23", bits=6, cond={op="eq", var="Q_NVKVINTSET", value=1}},
+      {kind="field", name="V_NVKVINT", bits=7},
+      {kind="field", name="M_NVKVINT", bits=7},
+      {kind="field", name="M_NVKVINT", bits=7, cond={op="eq", var="Q_NVKVINTSET", value=1}}
+    }},
+    {kind="iter", label="N_ITER(k)", body={
+      {kind="field", name="V_NVKVINT", bits=7},
+      {kind="field", name="M_NVKVINT", bits=7},
+      {kind="field", name="M_NVKVINT", bits=7, cond={op="eq", var="Q_NVKVINTSET", value=1}}
+    }},
+    {kind="field", name="L_NVKRINT", bits=5},
+    {kind="field", name="M_NVKRINT", bits=5},
+    {kind="iter", label="N_ITER", body={
+      {kind="field", name="L_NVKRINT", bits=5},
+      {kind="field", name="M_NVKRINT", bits=5}
+    }},
+    {kind="field", name="M_NVKTINT", bits=5}
+  }, else_body={
+
+  }}
+},
+  ["5|track2train"] = {
+  {kind="field", name="D_LINK", bits=15},
+  {kind="field", name="Q_NEWCOUNTRY", bits=1},
+  {kind="field", name="NID_C", bits=10, cond={op="eq", var="Q_NEWCOUNTRY", value=1}},
+  {kind="field", name="NID_BG", bits=14},
+  {kind="field", name="Q_LINKORIENTATION", bits=1},
+  {kind="field", name="Q_LINKREACTION", bits=2},
+  {kind="field", name="Q_LOCACC", bits=6},
+  {kind="iter", label="N_ITER", body={
+    {kind="field", name="D_LINK", bits=15},
+    {kind="field", name="Q_NEWCOUNTRY", bits=1},
+    {kind="field", name="NID_C", bits=10, cond={op="eq", var="Q_NEWCOUNTRY", value=1}},
+    {kind="field", name="NID_BG", bits=14},
+    {kind="field", name="Q_LINKORIENTATION", bits=1},
+    {kind="field", name="Q_LINKREACTION", bits=2},
+    {kind="field", name="Q_LOCACC", bits=6}
+  }}
+},
+  ["5|train2track"] = {
+  {kind="field", name="NID_OPERATIONAL", bits=32}
+},
+  ["11|train2track"] = {
+  {kind="field", name="NC_CDTRAIN", bits=4},
+  {kind="field", name="NC_TRAIN", bits=15},
+  {kind="field", name="L_TRAIN", bits=12},
+  {kind="field", name="V_MAXTRAIN", bits=7},
+  {kind="field", name="M_LOADINGGAUGE", bits=8},
+  {kind="field", name="M_AXLELOADCAT", bits=7},
+  {kind="field", name="M_AIRTIGHT", bits=2},
+  {kind="field", name="N_AXLE", bits=10},
+  {kind="iter", label="N_ITER", body={
+    {kind="field", name="M_VOLTAGE", bits=4},
+    {kind="field", name="NID_CTRACTION", bits=10, cond={op="ne", var="M_VOLTAGE", value=0}}
+  }},
+  {kind="iter", label="N_ITER", body={
+    {kind="field", name="NID_NTC", bits=8}
+  }}
+},
+  ["15|track2train"] = {
+  {kind="field", name="V_EMA", bits=7},
+  {kind="field", name="T_EMA", bits=10},
+  {kind="iter", label="N_ITER", body={
+    {kind="field", name="L_SECTION", bits=15},
+    {kind="field", name="Q_SECTIONTIMER", bits=1},
+    {kind="field", name="T_SECTIONTIMER", bits=10, cond={op="eq", var="Q_SECTIONTIMER", value=1}},
+    {kind="field", name="D_SECTIONTIMERSTOPLOC", bits=15, cond={op="eq", var="Q_SECTIONTIMER", value=1}}
+  }},
+  {kind="field", name="L_ENDSECTION", bits=15},
+  {kind="field", name="Q_SECTIONTIMER", bits=1},
+  {kind="field", name="T_SECTIONTIMER", bits=10, cond={op="eq", var="Q_SECTIONTIMER", value=1}},
+  {kind="field", name="D_SECTIONTIMERSTOPLOC", bits=15, cond={op="eq", var="Q_SECTIONTIMER", value=1}},
+  {kind="field", name="Q_ENDTIMER", bits=1},
+  {kind="field", name="T_ENDTIMER", bits=10, cond={op="eq", var="Q_ENDTIMER", value=1}},
+  {kind="field", name="D_ENDTIMERSTARTLOC", bits=15, cond={op="eq", var="Q_ENDTIMER", value=1}},
+  {kind="field", name="Q_DANGERPOINT", bits=1},
+  {kind="field", name="D_DP", bits=15, cond={op="eq", var="Q_DANGERPOINT", value=1}},
+  {kind="field", name="V_RELEASEDP", bits=7, cond={op="eq", var="Q_DANGERPOINT", value=1}},
+  {kind="field", name="Q_OVERLAP", bits=1},
+  {kind="field", name="D_STARTOL", bits=15, cond={op="eq", var="Q_OVERLAP", value=1}},
+  {kind="field", name="T_OL", bits=10, cond={op="eq", var="Q_OVERLAP", value=1}},
+  {kind="field", name="D_OL", bits=15, cond={op="eq", var="Q_OVERLAP", value=1}},
+  {kind="field", name="V_RELEASEOL", bits=7, cond={op="eq", var="Q_OVERLAP", value=1}}
+},
+  ["21|track2train"] = {
+  {kind="field", name="D_GRADIENT", bits=15},
+  {kind="field", name="Q_GDIR", bits=1},
+  {kind="field", name="G_A", bits=8},
+  {kind="iter", label="N_ITER", body={
+    {kind="field", name="D_GRADIENT", bits=15},
+    {kind="field", name="Q_GDIR", bits=1},
+    {kind="field", name="G_A", bits=8}
+  }}
+},
+  ["27|track2train"] = {
+  {kind="field", name="D_STATIC", bits=15},
+  {kind="field", name="V_STATIC", bits=7},
+  {kind="field", name="Q_FRONT", bits=1},
+  {kind="iter", label="N_ITER", body={
+    {kind="field", name="Q_DIFF", bits=2},
+    {kind="field", name="NC_CDDIFF", bits=4, cond={op="eq", var="Q_DIFF", value=0}},
+    {kind="field", name="NC_DIFF", bits=4, cond={op="in", var="Q_DIFF", values={1,2}}},
+    {kind="field", name="V_DIFF", bits=7}
+  }},
+  {kind="iter", label="N_ITER", body={
+    {kind="field", name="D_STATIC", bits=15},
+    {kind="field", name="V_STATIC", bits=7},
+    {kind="field", name="Q_FRONT", bits=1},
+    {kind="iter", label="N_ITER(k)", body={
+      {kind="field", name="Q_DIFF", bits=2},
+      {kind="field", name="NC_CDDIFF", bits=4, cond={op="eq", var="Q_DIFF", value=0}},
+      {kind="field", name="NC_DIFF", bits=4, cond={op="in", var="Q_DIFF", values={1,2}}},
+      {kind="field", name="V_DIFF", bits=7}
+    }}
+  }}
+},
+  ["39|track2train"] = {
+  {kind="field", name="D_TRACTION", bits=15},
+  {kind="field", name="M_VOLTAGE", bits=4},
+  {kind="field", name="NID_CTRACTION", bits=10, cond={op="ne", var="M_VOLTAGE", value=0}}
+},
+  ["40|track2train"] = {
+  {kind="field", name="D_CURRENT", bits=15},
+  {kind="field", name="M_CURRENT", bits=10}
+},
+  ["41|track2train"] = {
+  {kind="field", name="D_LEVELTR", bits=15},
+  {kind="field", name="M_LEVELTR", bits=3},
+  {kind="field", name="NID_NTC", bits=8, cond={op="eq", var="M_LEVELTR", value=1}},
+  {kind="field", name="L_ACKLEVELTR", bits=15},
+  {kind="iter", label="N_ITER", body={
+    {kind="field", name="M_LEVELTR", bits=3},
+    {kind="field", name="NID_NTC", bits=8, cond={op="eq", var="M_LEVELTR", value=1}},
+    {kind="field", name="L_ACKLEVELTR", bits=15}
+  }}
+},
+  ["51|track2train"] = {
+  {kind="field", name="Q_TRACKINIT", bits=1},
+  {kind="if", var="Q_TRACKINIT", eq=1, then_body={
+    {kind="field", name="D_TRACKINIT", bits=15}
+  }, else_body={
+    {kind="field", name="D_AXLELOAD", bits=15},
+    {kind="field", name="L_AXLELOAD", bits=15},
+    {kind="field", name="Q_FRONT", bits=1},
+    {kind="iter", label="N_ITER", body={
+      {kind="field", name="M_AXLELOADCAT", bits=7},
+      {kind="field", name="V_AXLELOAD", bits=7}
+    }},
+    {kind="iter", label="N_ITER", body={
+      {kind="field", name="D_AXLELOAD", bits=15},
+      {kind="field", name="L_AXLELOAD", bits=15},
+      {kind="field", name="Q_FRONT", bits=1},
+      {kind="iter", label="N_ITER(k)", body={
+        {kind="field", name="M_AXLELOADCAT", bits=7},
+        {kind="field", name="V_AXLELOAD", bits=7}
+      }}
+    }}
+  }}
+},
+  ["52|track2train"] = {
+  {kind="field", name="Q_TRACKINIT", bits=1},
+  {kind="if", var="Q_TRACKINIT", eq=1, then_body={
+    {kind="field", name="D_TRACKINIT", bits=15}
+  }, else_body={
+    {kind="field", name="D_PBD", bits=15},
+    {kind="field", name="Q_GDIR", bits=1},
+    {kind="field", name="G_PBDSR", bits=8},
+    {kind="field", name="Q_PBDSR", bits=1},
+    {kind="field", name="D_PBDSR", bits=15},
+    {kind="field", name="L_PBDSR", bits=15},
+    {kind="iter", label="N_ITER", body={
+      {kind="field", name="D_PBD", bits=15},
+      {kind="field", name="Q_GDIR", bits=1},
+      {kind="field", name="G_PBDSR", bits=8},
+      {kind="field", name="Q_PBDSR", bits=1},
+      {kind="field", name="D_PBDSR", bits=15},
+      {kind="field", name="L_PBDSR", bits=15}
+    }}
+  }}
+},
+  ["65|track2train"] = {
+  {kind="field", name="NID_TSR", bits=8},
+  {kind="field", name="D_TSR", bits=15},
+  {kind="field", name="L_TSR", bits=15},
+  {kind="field", name="Q_FRONT", bits=1},
+  {kind="field", name="V_TSR", bits=7}
+},
+  ["66|track2train"] = {
+  {kind="field", name="NID_TSR", bits=8}
+},
+  ["68|track2train"] = {
+  {kind="field", name="Q_TRACKINIT", bits=1},
+  {kind="if", var="Q_TRACKINIT", eq=1, then_body={
+    {kind="field", name="D_TRACKINIT", bits=15}
+  }, else_body={
+    {kind="field", name="D_TRACKCOND", bits=15},
+    {kind="field", name="L_TRACKCOND", bits=15},
+    {kind="field", name="M_TRACKCOND", bits=4},
+    {kind="iter", label="N_ITER", body={
+      {kind="field", name="D_TRACKCOND", bits=15},
+      {kind="field", name="L_TRACKCOND", bits=15},
+      {kind="field", name="M_TRACKCOND", bits=4}
+    }}
+  }}
+},
+  ["69|track2train"] = {
+  {kind="field", name="Q_TRACKINIT", bits=1},
+  {kind="if", var="Q_TRACKINIT", eq=1, then_body={
+    {kind="field", name="D_TRACKINIT", bits=15}
+  }, else_body={
+    {kind="field", name="D_TRACKCOND", bits=15},
+    {kind="field", name="L_TRACKCOND", bits=15},
+    {kind="field", name="M_PLATFORM", bits=4},
+    {kind="field", name="Q_PLATFORM", bits=2},
+    {kind="iter", label="N_ITER", body={
+      {kind="field", name="D_TRACKCOND", bits=15},
+      {kind="field", name="L_TRACKCOND", bits=15},
+      {kind="field", name="M_PLATFORM", bits=4},
+      {kind="field", name="Q_PLATFORM", bits=2}
+    }}
+  }}
+},
+  ["70|track2train"] = {
+  {kind="field", name="Q_TRACKINIT", bits=1},
+  {kind="if", var="Q_TRACKINIT", eq=1, then_body={
+    {kind="field", name="D_TRACKINIT", bits=15}
+  }, else_body={
+    {kind="field", name="D_SUITABILITY", bits=15},
+    {kind="field", name="Q_SUITABILITY", bits=2},
+    {kind="field", name="M_LINEGAUGE", bits=8, cond={op="eq", var="Q_SUITABILITY", value=0}},
+    {kind="field", name="M_AXLELOADCAT", bits=7, cond={op="eq", var="Q_SUITABILITY", value=1}},
+    {kind="field", name="M_VOLTAGE", bits=4, cond={op="eq", var="Q_SUITABILITY", value=2}},
+    {kind="field", name="NID_CTRACTION", bits=10, cond={op="and", conds={{op="eq", var="Q_SUITABILITY", value=2},{op="ne", var="M_VOLTAGE", value=0}}}},
+    {kind="iter", label="N_ITER", body={
+      {kind="field", name="D_SUITABILITY", bits=15},
+      {kind="field", name="Q_SUITABILITY", bits=2},
+      {kind="field", name="M_LINEGAUGE", bits=8, cond={op="eq", var="Q_SUITABILITY", value=0}},
+      {kind="field", name="M_AXLELOADCAT", bits=7, cond={op="eq", var="Q_SUITABILITY", value=1}},
+      {kind="field", name="M_VOLTAGE", bits=4, cond={op="eq", var="Q_SUITABILITY", value=2}},
+      {kind="field", name="NID_CTRACTION", bits=10, cond={op="and", conds={{op="eq", var="Q_SUITABILITY", value=2},{op="ne", var="M_VOLTAGE", value=0}}}}
+    }}
+  }}
+},
+  ["71|track2train"] = {
+  {kind="field", name="D_ADHESION", bits=15},
+  {kind="field", name="L_ADHESION", bits=15},
+  {kind="field", name="M_ADHESION", bits=1}
+},
+  ["80|track2train"] = {
+  {kind="field", name="D_MAMODE", bits=15},
+  {kind="field", name="M_MAMODE", bits=2},
+  {kind="field", name="V_MAMODE", bits=7},
+  {kind="field", name="L_MAMODE", bits=15},
+  {kind="field", name="L_ACKMAMODE", bits=15},
+  {kind="field", name="Q_MAMODE", bits=1},
+  {kind="iter", label="N_ITER", body={
+    {kind="field", name="D_MAMODE", bits=15},
+    {kind="field", name="M_MAMODE", bits=2},
+    {kind="field", name="V_MAMODE", bits=7},
+    {kind="field", name="L_MAMODE", bits=15},
+    {kind="field", name="L_ACKMAMODE", bits=15},
+    {kind="field", name="Q_MAMODE", bits=1}
+  }}
+},
+  ["88|track2train"] = {
+  {kind="field", name="NID_LX", bits=8},
+  {kind="field", name="D_LX", bits=15},
+  {kind="field", name="L_LX", bits=15},
+  {kind="field", name="Q_LXSTATUS", bits=1},
+  {kind="if", var="Q_LXSTATUS", eq=1, then_body={
+    {kind="field", name="V_LX", bits=7},
+    {kind="field", name="Q_STOPLX", bits=1},
+    {kind="field", name="L_STOPLX", bits=15, cond={op="eq", var="Q_STOPLX", value=1}}
+  }, else_body={
+
+  }}
+},
+}
+
+
+-- ---------------------------------------------------------------------------
+-- Packet content field registry and layout interpreter
+-- ---------------------------------------------------------------------------
+local pkt_hf = {}
+local function get_pkt_hf(name)
+  if pkt_hf[name] then return pkt_hf[name] end
+  local bits = FIELD_BITS[name] or 8
+  local abbrev = "nrbc.pkt." .. string.lower(name)
+  local values = ENUMS[name]
+  local hf
+  if bits <= 8 then
+    hf = ProtoField.uint8(abbrev, name, base.DEC, values)
+  elseif bits <= 16 then
+    hf = ProtoField.uint16(abbrev, name, base.DEC, values)
+  elseif bits <= 24 then
+    hf = ProtoField.uint24(abbrev, name, base.DEC, values)
+  else
+    hf = ProtoField.uint32(abbrev, name, base.DEC, values)
+  end
+  pkt_hf[name] = hf
+  return hf
+end
+
+-- Register all packet content fields for the tree and display filters.
+for name in pairs(FIELD_BITS) do
+  table.insert(nrbc.fields, get_pkt_hf(name))
+end
+
+local function eval_cond(cond, ctx)
+  if cond == nil then return true end
+  local op = cond.op
+  if op == "eq" then return ctx[cond.var] == cond.value end
+  if op == "ne" then return ctx[cond.var] ~= cond.value end
+  if op == "in" then
+    for _, v in ipairs(cond.values) do
+      if ctx[cond.var] == v then return true end
+    end
+    return false
+  end
+  if op == "and" then
+    for _, c in ipairs(cond.conds) do
+      if not eval_cond(c, ctx) then return false end
+    end
+    return true
+  end
+  if op == "or" then
+    for _, c in ipairs(cond.conds) do
+      if eval_cond(c, ctx) then return true end
+    end
+    return false
+  end
+  error("unknown condition " .. tostring(op))
+end
+
+-- Walk a packet layout and record the decoded fields as cursor events.
+-- path holds the iteration indices (e.g. "0/2") used to annotate repeated fields.
+local function decode_layout(nodes, c, ctx, path)
+  for _, node in ipairs(nodes) do
+    if node.kind == "field" then
+      if eval_cond(node.cond, ctx) then
+        local value = c:field(get_pkt_hf(node.name), node.bits)
+        if value == nil then return false end
+        ctx[node.name] = value
+        c.events[#c.events].path = path
+      end
+    elseif node.kind == "if" then
+      local branch = (ctx[node.var] == node.eq) and node.then_body or node.else_body
+      if not decode_layout(branch, c, ctx, path) then return false end
+    elseif node.kind == "iter" then
+      local count = c:field(get_pkt_hf("N_ITER"), 5)
+      if count == nil then return false end
+      c.events[#c.events].path = path
+      for i = 0, count - 1 do
+        local child_path = (path == "" and tostring(i) or path .. "/" .. i)
+        if not decode_layout(node.body, c, ctx, child_path) then return false end
+      end
+    else
+      error("unknown layout node " .. tostring(node.kind))
+    end
+  end
+  return true
+end
+
 nrbc.prefs.offset = Pref.uint("Payload offset (bytes)", 0,
   "Bytes to skip at the start of the transport payload, e.g. a Subset-098 safe communication header")
 nrbc.prefs.show_bit_offsets = Pref.bool("Show bit ranges", true,
@@ -484,12 +1093,31 @@ local function parse_packet(c, ctx)
   end
   local content_bits = l_packet - header_used
   local content_start = child.pos
-  child:hex_field(hf.packet_content, content_start, content_bits)
+  local content_end = packet_start + l_packet
+  local layout = PACKET_LAYOUTS[string.format("%d", packet_id) .. "|" .. ctx.packet_context]
+  local decoded = false
+  if layout then
+    local content_cursor = Cursor.new(c.tvb, content_start, content_end)
+    local ok, result = pcall(decode_layout, layout, content_cursor, {}, "")
+    if ok and result and content_cursor.pos == content_end then
+      for _, ev in ipairs(content_cursor.events) do
+        table.insert(child.events, ev)
+      end
+      child.pos = content_end
+      decoded = true
+    end
+  end
+  if not decoded then
+    -- Fall back to raw hex when no layout is known or decoding does not
+    -- consume exactly the packet content.
+    child:hex_field(hf.packet_content, content_start, content_bits)
+  end
 
   c.pos = packet_start + l_packet
   local label = string.format("Packet %d: %s", packet_id, p.name)
   table.insert(c.events, {
-    kind = "group", label = label, pos = packet_start, end_pos = c.pos, children = child.events,
+    kind = "group", label = label, pos = packet_start, end_pos = c.pos,
+    children = child.events, proto = nrbc_packet,
   })
   return true
 end
@@ -593,6 +1221,9 @@ local function render_events(events, tvb, tree, show_bits, start_bit)
       if e.suffix then
         item:append_text(e.suffix)
       end
+      if e.path and e.path ~= "" then
+        item:append_text(string.format(" [iter %s]", e.path))
+      end
       if show_bits then
         item:append_text(string.format(" [bits %d..%d]", e.pos - start_bit, e.pos + e.nbits - 1 - start_bit))
       end
@@ -602,7 +1233,13 @@ local function render_events(events, tvb, tree, show_bits, start_bit)
         item:append_text(string.format(" [bits %d..%d]", e.pos - start_bit, e.pos + e.nbits - 1 - start_bit))
       end
     elseif e.kind == "group" then
-      local sub = tree:add(e.label, tvb(b0, b1 - b0))
+      local sub
+      if e.proto then
+        sub = tree:add(e.proto, tvb(b0, b1 - b0))
+        sub:set_text(e.label)
+      else
+        sub = tree:add(e.label, tvb(b0, b1 - b0))
+      end
       if show_bits then
         sub:append_text(string.format(" [bits %d..%d]", e.pos - start_bit, e.end_pos - 1 - start_bit))
       end
