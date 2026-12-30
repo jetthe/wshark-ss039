@@ -11,12 +11,13 @@
 --
 -- How it works: dissection happens in two phases.
 --   1. parse() walks the bit stream and records every field as an "event".
---      A message is only accepted if everything matches the specification
---      (known message id, L_MESSAGE equals the payload length, all mandatory
---      fields and packets present, allowed packets only, no duplicates except
---      65/66/88, and the content ends exactly at the padded message length).
---      This strict validation is what makes the TCP/UDP heuristics safe.
---   2. render_events() turns the accepted events into a Wireshark tree.
+--      Valid messages must match the specification (known message id,
+--      L_MESSAGE equals the payload length, all mandatory fields and packets
+--      present, allowed packets only, no duplicates except 65/66/88, and the
+--      content ends exactly at the padded message length). Recognized messages
+--      that fail validation are claimed and marked with an expert error and
+--      raw payload instead of being passed to other dissectors.
+--   2. render_events() turns the parsed events into a Wireshark tree.
 --      Bit fields are shown with their exact bit range and with the byte
 --      range they overlap, because Wireshark tree items are byte based.
 --
@@ -26,7 +27,7 @@
 -- loops (also nested loops) and qualifier-controlled fields. Repeated fields
 -- are annotated with their iteration path (e.g. [iter 0/2]). If a packet has no
 -- known layout, or decoding does not consume exactly the packet content, the
--- content is shown as raw hex instead.
+-- content is shown as raw hex and the packet is marked with an expert notice.
 --
 -- Scope: only the current message language is decoded. The older system
 -- version formats (SUBSET-039 chapter 6 and annexes) and the SUBSET-098
@@ -35,6 +36,15 @@
 
 local nrbc = Proto("nrbc", "ERTMS/ETCS NRBC Message (SUBSET-039 v3.2.0)")
 local nrbc_packet = Proto("nrbc_packet", "NRBC Packet (SUBSET-026 content)")
+
+local nrbc_message_error = ProtoExpert.new("nrbc.message.error",
+  "NRBC message does not conform to SUBSET-039", expert.group.MALFORMED, expert.severity.ERROR)
+local nrbc_packet_error = ProtoExpert.new("nrbc.packet.error",
+  "NRBC packet does not conform to SUBSET-039/SUBSET-026", expert.group.MALFORMED, expert.severity.ERROR)
+local nrbc_packet_undecoded = ProtoExpert.new("nrbc.packet.undecoded",
+  "NRBC packet content could not be dissected", expert.group.UNDECODED, expert.severity.WARN)
+nrbc.experts = { nrbc_message_error }
+nrbc_packet.experts = { nrbc_packet_error, nrbc_packet_undecoded }
 
 -- NRBC message identifiers (NID_NRBCMESSAGE), SUBSET-039 v3.2.0 table 14.
 local MSG_NAMES = {
@@ -125,6 +135,7 @@ local PACKETS_TRAIN2TRACK = {
 local hf = {}
 hf.message_id = ProtoField.uint8("nrbc.message_id", "NID_NRBCMESSAGE", base.DEC, MSG_NAMES)
 hf.length = ProtoField.uint16("nrbc.length", "L_MESSAGE (bytes)")
+hf.message_raw = ProtoField.string("nrbc.message.raw", "NRBC message raw data (hex)")
 hf.nid_c_rbc = ProtoField.uint16("nrbc.nid_c_rbc", "NID_C (sending RBC)")
 hf.nid_rbc = ProtoField.uint16("nrbc.nid_rbc", "NID_RBC (sending RBC)")
 hf.nid_engine = ProtoField.uint24("nrbc.nid_engine", "NID_ENGINE (handed over engine)")
@@ -170,7 +181,7 @@ hf.packet_scale = ProtoField.uint8("nrbc.packet.scale", "Q_SCALE", base.DEC, Q_S
 hf.packet_content = ProtoField.string("nrbc.packet.content", "Packet content (hex)")
 
 nrbc.fields = {
-  hf.message_id, hf.length, hf.nid_c_rbc, hf.nid_rbc, hf.nid_engine, hf.nid_c_bg,
+  hf.message_id, hf.length, hf.message_raw, hf.nid_c_rbc, hf.nid_rbc, hf.nid_engine, hf.nid_c_bg,
   hf.nid_bg, hf.t_rbc, hf.m_ack, hf.m_mode, hf.q_masterengine, hf.nid_engine_leading,
   hf.d_remaindistance, hf.n_remaineoaintervals, hf.n_remaintsr, hf.q_addrestrictions,
   hf.n_remainlinkedbg, hf.n_remaingradientchanges, hf.n_remainmasegment,
@@ -1047,56 +1058,101 @@ local MESSAGES = {
   [224] = { name = MSG_NAMES[224], direction = "RBCACC -> RBCHOV", body = body_request_rri_confirmation, packets = "track2train" },
 }
 
+local function set_message_error(ctx, message)
+  if ctx.message_error == nil then
+    ctx.message_error = message
+  end
+end
+
+local function set_packet_warning(ctx, message)
+  if ctx.packet_warning == nil then
+    ctx.packet_warning = message
+  end
+end
+
+local function fail_packet(ctx, message)
+  ctx.fatal_error = message
+  return false
+end
+
 -- Parse one packet starting at the cursor. The packet layout table is
 -- chosen from the message context, because packet numbers are direction
 -- dependent. L_PACKET gives the total packet size in bits, header included,
--- so the cursor can jump exactly to the next packet. Only SUBSET-039 listed
--- packets are accepted; anything else makes the message inconsistent.
+-- so the cursor can jump exactly to the next packet. Unknown, disallowed, or
+-- duplicate packets are marked and shown as raw data; malformed headers make
+-- the whole message an error.
 local function parse_packet(c, ctx)
   local packet_start = c.pos
   local packet_id = read_bits(c.tvb, packet_start, 8)
   local packet_table = ctx.packet_context == "train2track" and PACKETS_TRAIN2TRACK or PACKETS_TRACK2TRAIN
   local p = packet_table[packet_id]
+  local track_to_train = ctx.packet_context ~= "train2track"
+  local dir = track_to_train
+  local scale = track_to_train
+  if p then
+    dir = p.dir
+    scale = p.scale
+  end
+
+  local rule_error = nil
   if p == nil then
-    return false
-  end
-  if ctx.allowed_packets and not ctx.allowed_packets[packet_id] then
-    return false
-  end
+    rule_error = string.format("Unknown packet %d in %s context", packet_id, ctx.packet_context)
+  elseif ctx.allowed_packets and not ctx.allowed_packets[packet_id] then
+    rule_error = string.format("Packet %d is not allowed in this message", packet_id)
   -- SUBSET-039 section 5.1.1.7: duplicate packet types are forbidden except
   -- for TSR (65), TSR revocation (66) and level crossing information (88).
-  if ctx.seen_packets[packet_id] and packet_id ~= 65 and packet_id ~= 66 and packet_id ~= 88 then
-    return false
+  elseif ctx.seen_packets[packet_id] and packet_id ~= 65 and packet_id ~= 66 and packet_id ~= 88 then
+    rule_error = string.format("Duplicate packet %d is not allowed", packet_id)
   end
   ctx.seen_packets[packet_id] = true
+  if rule_error then
+    set_message_error(ctx, rule_error)
+  end
 
-  -- Packet fields go into a child event list so they can be rendered as a
-  -- subtree titled with the packet number and name.
   local child = Cursor.new(c.tvb, c.pos, c.end_pos)
   child.pos = c.pos
   if not child:field(hf.packet_id, 8) then
-    return false
+    return fail_packet(ctx, "Truncated NRBC packet header")
   end
-  if p.dir and child:field(hf.packet_dir, 2) == nil then
-    return false
+  if dir and child:field(hf.packet_dir, 2) == nil then
+    return fail_packet(ctx, "Truncated NRBC packet direction")
   end
   local l_packet = child:field(hf.packet_length, 13)
   if l_packet == nil then
-    return false
+    return fail_packet(ctx, "Truncated NRBC packet length")
   end
-  if p.scale and child:field(hf.packet_scale, 2) == nil then
-    return false
+  if scale and child:field(hf.packet_scale, 2) == nil then
+    return fail_packet(ctx, "Truncated NRBC packet scale")
   end
   local header_used = child.pos - packet_start
-  if l_packet < header_used or packet_start + l_packet > c.end_pos then
-    return false
-  end
-  local content_bits = l_packet - header_used
   local content_start = child.pos
-  local content_end = packet_start + l_packet
-  local layout = PACKET_LAYOUTS[string.format("%d", packet_id) .. "|" .. ctx.packet_context]
+  local declared_end = packet_start + l_packet
+  local length_error = nil
+  if l_packet < header_used then
+    length_error = string.format("Packet %d has an invalid L_PACKET", packet_id)
+  elseif declared_end > c.end_pos then
+    length_error = string.format("Packet %d extends beyond the NRBC message", packet_id)
+  end
+  if length_error then
+    set_message_error(ctx, length_error)
+  end
+  local content_end = length_error and c.end_pos or declared_end
+  local content_bits = content_end - content_start
+  local layout = nil
+  if p and not rule_error and not length_error then
+    layout = PACKET_LAYOUTS[string.format("%d", packet_id) .. "|" .. ctx.packet_context]
+  end
   local decoded = false
-  if layout then
+  local packet_expert = nil
+  local packet_error_text = nil
+  if rule_error or length_error then
+    packet_expert = nrbc_packet_error
+    packet_error_text = rule_error or length_error
+  elseif layout == nil then
+    packet_expert = nrbc_packet_undecoded
+    packet_error_text = "No SUBSET-026 layout is available for this packet"
+    set_packet_warning(ctx, packet_error_text)
+  else
     local content_cursor = Cursor.new(c.tvb, content_start, content_end)
     local ok, result = pcall(decode_layout, layout, content_cursor, {}, "")
     if ok and result and content_cursor.pos == content_end then
@@ -1105,19 +1161,23 @@ local function parse_packet(c, ctx)
       end
       child.pos = content_end
       decoded = true
+    else
+      packet_expert = nrbc_packet_error
+      packet_error_text = "Packet content does not match the SUBSET-026 layout"
+      set_message_error(ctx, packet_error_text)
     end
   end
   if not decoded then
-    -- Fall back to raw hex when no layout is known or decoding does not
-    -- consume exactly the packet content.
     child:hex_field(hf.packet_content, content_start, content_bits)
   end
 
-  c.pos = packet_start + l_packet
-  local label = string.format("Packet %d: %s", packet_id, p.name)
+  c.pos = length_error and c.end_pos or declared_end
+  local packet_name = p and p.name or "Unknown/unsupported"
+  local label = string.format("Packet %d: %s", packet_id, packet_name)
   table.insert(c.events, {
     kind = "group", label = label, pos = packet_start, end_pos = c.pos,
     children = child.events, proto = nrbc_packet,
+    expert = packet_expert, error_text = packet_error_text,
   })
   return true
 end
@@ -1139,69 +1199,92 @@ local function parse_packets(c, ctx)
   end
   for required_id in pairs(ctx.required_packets) do
     if not ctx.seen_packets[required_id] then
+      ctx.fatal_error = string.format("Missing mandatory packet %d", required_id)
       return false
     end
   end
   return true
 end
 
--- Main entry point used by both heuristics. Returns a cursor with the
--- recorded events when the payload is a valid NRBC message, nil otherwise.
+-- Main entry point used by both heuristics. Returns a cursor for recognized
+-- NRBC messages, including error cursors for invalid ones, and nil for payloads
+-- that are not plausible NRBC candidates.
 -- Validation invariant: the parsed content, padded to whole bytes, must be
 -- exactly L_MESSAGE bytes long and L_MESSAGE must equal the payload size.
 local function parse(tvb)
   local offset = tonumber(nrbc.prefs.offset) or 0
+  if offset < 0 or offset > tvb:len() then
+    return nil
+  end
   local start_bit = offset * 8
   local total_bits = tvb:len() * 8
-  if start_bit + 18 > total_bits then
+  if start_bit + 8 > total_bits then
     return nil
   end
   local msg_id = read_bits(tvb, start_bit, 8)
   local def = MESSAGES[msg_id]
-  if def == nil then
+  local payload_len = tvb:len() - offset
+  local c = Cursor.new(tvb, start_bit, total_bits)
+  c.msg_id = msg_id
+  c.def = def
+  c.start_bit = start_bit
+  c.l_message = payload_len
+
+  local function fail(message)
+    c.error = message
+    c.fatal = true
+    return c
+  end
+
+  if start_bit + 18 > total_bits then
+    if def then
+      return fail("Payload is too short for an NRBC header")
+    end
     return nil
   end
   local l_message = read_bits(tvb, start_bit + 8, 10)
-  if l_message ~= tvb:len() - offset then
-    return nil
+  if def == nil then
+    if l_message ~= payload_len or payload_len < 16 then
+      return nil
+    end
+    return fail(string.format("Unknown NRBC message ID %d", msg_id))
+  end
+  if l_message ~= payload_len then
+    return fail(string.format("L_MESSAGE is %d bytes, but the payload is %d bytes", l_message, payload_len))
   end
   local header_bits = def.life_sign and LIFE_SIGN_HEADER_BITS or STANDARD_HEADER_BITS
   if l_message * 8 < header_bits then
-    return nil
+    return fail("Payload is shorter than the NRBC header")
   end
 
-  local c = Cursor.new(tvb, start_bit, start_bit + l_message * 8)
   local ctx = { seen_packets = {}, required_packets = {}, allowed_packets = nil, packet_context = def.packets }
   if def.life_sign then
     if not parse_life_sign_header(c) then
-      return nil
+      return fail("Invalid Life Sign header")
     end
   elseif not parse_standard_header(c) then
-    return nil
+    return fail("Invalid standard NRBC header")
   end
   if not def.body(c, ctx) then
-    return nil
+    return fail(def.name .. " body does not conform to SUBSET-039")
   end
-  if def.packets then
-    if not parse_packets(c, ctx) then
-      return nil
-    end
+  if def.packets and not parse_packets(c, ctx) then
+    return fail(ctx.fatal_error or ctx.message_error or "Invalid or missing NRBC packets")
   end
 
   local used_bits = c.pos - start_bit
   local padded_bits = math.ceil(used_bits / 8) * 8
   if padded_bits ~= l_message * 8 then
-    return nil
+    return fail("Message content and padding do not match L_MESSAGE")
   end
   if padded_bits > used_bits then
     c:text(c.pos, padded_bits - used_bits,
       string.format("Padding: %d bit(s)", padded_bits - used_bits))
   end
 
-  c.msg_id = msg_id
-  c.def = def
-  c.start_bit = start_bit
-  c.l_message = l_message
+  c.error = ctx.message_error
+  c.warning = ctx.packet_warning
+  c.fatal = false
   return c
 end
 
@@ -1240,12 +1323,41 @@ local function render_events(events, tvb, tree, show_bits, start_bit)
       else
         sub = tree:add(e.label, tvb(b0, b1 - b0))
       end
+      if e.expert then
+        if e.error_text then
+          sub:add_proto_expert_info(e.expert, e.error_text)
+        else
+          sub:add_proto_expert_info(e.expert)
+        end
+      end
       if show_bits then
         sub:append_text(string.format(" [bits %d..%d]", e.pos - start_bit, e.end_pos - 1 - start_bit))
       end
       render_events(e.children, tvb, sub, show_bits, start_bit)
     end
   end
+end
+
+local function hex_dump(tvb, offset, length)
+  local parts = {}
+  for i = 0, length - 1 do
+    parts[i + 1] = string.format("%02X", tvb(offset + i, 1):uint())
+  end
+  return table.concat(parts, " ")
+end
+
+local function render_message_error(c, tvb, pinfo, tree)
+  local offset = c.start_bit / 8
+  local length = tvb:len() - offset
+  local range = tvb(offset, length)
+  local top = tree:add(nrbc, range)
+  local name = c.def and c.def.name or "Unknown message"
+  top:set_text(string.format("NRBC %s (%d) - ERROR", name, c.msg_id))
+  top:add(hf.message_id, tvb(offset, 1), c.msg_id)
+  top:add_proto_expert_info(nrbc_message_error, c.error)
+  top:add(hf.message_raw, range, hex_dump(tvb, offset, length))
+  pinfo.cols.protocol:set("NRBC")
+  pinfo.cols.info:set(string.format("NRBC ERROR %d: %s", c.msg_id, c.error))
 end
 
 -- Heuristic dissector for TCP and UDP payloads. Returning false lets other
@@ -1255,12 +1367,28 @@ local function nrbc_heuristic(tvb, pinfo, tree)
   if c == nil then
     return false
   end
+  if c.fatal then
+    render_message_error(c, tvb, pinfo, tree)
+    return true
+  end
   local offset = c.start_bit / 8
   local top = tree:add(nrbc, tvb(offset, c.l_message))
   top:set_text(string.format("NRBC %s (%d) %s", c.def.name, c.msg_id, c.def.direction))
+  if c.error then
+    top:add_proto_expert_info(nrbc_message_error, c.error)
+    top:append_text(" [ERROR]")
+  elseif c.warning then
+    top:append_text(" [packet data undecoded]")
+  end
   render_events(c.events, tvb, top, nrbc.prefs.show_bit_offsets, c.start_bit)
   pinfo.cols.protocol:set("NRBC")
-  pinfo.cols.info:set(string.format("%d %s", c.msg_id, c.def.name))
+  if c.error then
+    pinfo.cols.info:set(string.format("NRBC ERROR %d: %s", c.msg_id, c.error))
+  elseif c.warning then
+    pinfo.cols.info:set(string.format("%d %s (packet data undecoded)", c.msg_id, c.def.name))
+  else
+    pinfo.cols.info:set(string.format("%d %s", c.msg_id, c.def.name))
+  end
   return true
 end
 

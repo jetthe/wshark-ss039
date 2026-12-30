@@ -121,7 +121,8 @@ def bits_to_hex(bits):
 # Build one packet and attach metadata (meta) that serves as expected
 # values in expected.json: L_PACKET in bits including the packet header,
 # Q_DIR/Q_SCALE when present, and the repacked content hex.
-def build_packet(pid, content, context, with_dir=True, with_scale=True, dir_val=1, scale_val=1):
+def build_packet(pid, content, context, with_dir=True, with_scale=True, dir_val=1, scale_val=1,
+                 raw=False, name=None):
     w = BitWriter()
     w.put(pid, 8)
     if with_dir:
@@ -135,15 +136,30 @@ def build_packet(pid, content, context, with_dir=True, with_scale=True, dir_val=
     assert len(w) == total
     w.meta = {
         "id": pid,
-        "name": PACKET_NAMES[(pid, context)],
+        "name": name or PACKET_NAMES[(pid, context)],
         "l_packet": total,
         "direction": dir_val if with_dir else None,
         "scale": scale_val if with_scale else None,
         "content_bits": len(content),
         "content_hex": bits_to_hex(content.bits),
-        "fields": decode_packet(pid, context, content.bits),
+        "fields": [],
     }
+    if raw:
+        w.meta["raw"] = True
+        w.meta["message_error"] = True
+    else:
+        w.meta["fields"] = decode_packet(pid, context, content.bits)
     return w
+
+
+def raw_copy(packet):
+    clone = BitWriter()
+    clone.bits = list(packet.bits)
+    clone.meta = dict(packet.meta)
+    clone.meta["raw"] = True
+    clone.meta["message_error"] = True
+    clone.meta["fields"] = []
+    return clone
 
 
 def empty_body():
@@ -178,6 +194,20 @@ def packet21():
     c.put(0xA5, 8)
     c.put(0, 5)
     return build_packet(21, c, "track2train")
+
+
+def packet15_with_trailing_data():
+    packet = packet15()
+    content = BitWriter()
+    content.bits = packet.bits[25:]
+    content.put(0, 8)
+    return build_packet(15, content, "track2train", raw=True)
+
+
+def packet_unknown():
+    content = BitWriter()
+    content.put(0xA5, 8)
+    return build_packet(99, content, "track2train", raw=True, name="Unknown/unsupported")
 
 
 # Packet 27 International Static Speed Profile (minimal complete content).
@@ -608,9 +638,9 @@ def rri_request_body(old_layout=False):
     return b, expect
 
 
-# Create all test samples. add() registers a valid message with its expected
-# decoded fields and packet metadata; add_raw() registers a message that the
-# dissector must reject.
+# Create all test samples. add() registers a message with its expected
+# decoded fields and packet metadata; add_raw() registers raw input and its
+# expected NRBC error/claim behavior.
 def build_samples():
     samples = []
 
@@ -637,9 +667,10 @@ def build_samples():
                             valid=valid, fields=fields,
                             packets=[p.meta for p in (packets or [])]))
 
-    def add_raw(name, data, transport="udp", valid=False):
+    def add_raw(name, data, transport="udp", valid=False, dissect=True, error=True, fatal=True):
         samples.append(dict(name=name, data=data, transport=transport,
-                            valid=valid, fields={}, packets=[]))
+                            valid=valid, fields={}, packets=[], dissect=dissect,
+                            error=error, fatal=fatal))
 
     # Header-only messages and the shortened Life Sign header.
     add("announcement", 203, empty_body())
@@ -810,8 +841,24 @@ def build_samples():
         "nrbc.q_rrimachange": 0, "nrbc.q_tdchange": 1, "nrbc.q_matimer": 0},
         packets=pkts)
 
+    pkts = [packet15(), packet21(), packet27(), packet_unknown()]
     b = BitWriter()
-    # Invalid samples that the dissector must reject.
+    b.put(2, 2)
+    b.put(1, 1)
+    for p in pkts:
+        b.extend(p)
+    add("rri_unknown_packet_raw", 221, b, valid=False, packets=pkts)
+
+    pkts = [packet15_with_trailing_data(), packet21(), packet27()]
+    b = BitWriter()
+    b.put(2, 2)
+    b.put(1, 1)
+    for p in pkts:
+        b.extend(p)
+    add("rri_packet_content_mismatch_raw", 221, b, valid=False, packets=pkts)
+
+    b = BitWriter()
+    # Invalid samples that must produce NRBC error output.
     b.put(3, 4)
     add("preannouncement_invalid_mode", 201, b, valid=False)
 
@@ -828,14 +875,15 @@ def build_samples():
         b.extend(p)
     add("rri_missing_mandatory_packet27", 221, b, valid=False)
 
-    pkts = [packet15(), packet21(), packet21(), packet27()]
+    pkts = [packet15(), packet21(), packet27()]
+    pkts.insert(2, raw_copy(pkts[1]))
     b = BitWriter()
     b.put(0, 2)
     b.put(0, 1)
     b.put(1, 1)
     for p in pkts:
         b.extend(p)
-    add("rri_duplicate_packet21_not_allowed", 221, b, valid=False)
+    add("rri_duplicate_packet21_not_allowed", 221, b, valid=False, packets=pkts)
 
     p5 = packet5_train2track()
     b = BitWriter()
@@ -845,6 +893,7 @@ def build_samples():
     bad = bytearray(build_message(203, empty_body())[0])
     bad[0] = 200
     add_raw("unknown_message_id", bytes(bad))
+    add_raw("not_nrbc", b"\x01\x02\x03", dissect=False, error=False, fatal=False)
 
     data, _ = build_message(203, empty_body(), l_message_override=17)
     add_raw("wrong_l_message", data)
@@ -935,6 +984,10 @@ def write_pcap(samples, path):
             "valid": sample["valid"],
             "fields": sample["fields"],
             "packets": sample.get("packets", []),
+            "dissect": sample.get("dissect", True),
+            "error": sample.get("error", not sample["valid"]),
+            "warning": sample.get("warning", False),
+            "fatal": sample.get("fatal", not sample["valid"] and not sample.get("packets")),
         })
     Path(path).write_bytes(out)
     return expected
