@@ -2,9 +2,8 @@
 """Run tshark with subset039_nrbc.lua on samples.pcap and compare with expected.json.
 
 Checks, for every frame:
-- the NRBC message fields and validity (must decode or must be rejected)
-- packet headers (id, length in bits, Q_DIR, Q_SCALE) and that no raw hex
-  fallback is used for packet content
+- NRBC message fields, conformance errors, and raw message fallback
+- packet headers, expected raw packet fallback, and packet expert notices
 - every decoded packet content field, in order, via PDML output
 """
 import json
@@ -17,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 LUA = HERE.parent / "subset039_nrbc.lua"
 PACKET_FIELDS = ["nrbc.packet.id", "nrbc.packet.length", "nrbc.packet.direction",
                  "nrbc.packet.scale", "nrbc.packet.content"]
+ERROR_FIELDS = ["nrbc.message.raw"]
 
 
 def run_tshark(args):
@@ -28,11 +28,12 @@ def run_tshark(args):
 
 
 def load_pdml_packets():
-    """Return {frame number: [{id, fields: [(abbrev, show), ...]}, ...]} from PDML."""
+    """Return packet fields and NRBC-owned expert messages from PDML."""
     output = run_tshark(["-r", str(HERE / "samples.pcap"), "-X", f"lua_script:{LUA}",
                          "-T", "pdml"])
     root = ET.fromstring(output)
     frames = {}
+    message_experts = {}
     for packet in root.findall("packet"):
         frame_no = None
         for f in packet.findall(".//proto[@name='frame']/field[@name='frame.number']"):
@@ -40,24 +41,37 @@ def load_pdml_packets():
             break
         if frame_no is None:
             continue
+        for proto in packet.findall(".//proto[@name='nrbc']"):
+            for f in proto.findall("./field"):
+                if f.get("name") != "_ws.expert":
+                    continue
+                for child in f.findall("./field"):
+                    if child.get("name") == "_ws.expert.message":
+                        message_experts.setdefault(frame_no, []).append(child.get("show"))
         packets = []
         for proto in packet.findall(".//proto[@name='nrbc_packet']"):
             pid = None
             content = []
+            experts = []
             for f in proto.findall(".//field"):
                 name = f.get("name")
                 if name == "nrbc.packet.id":
                     pid = int(f.get("show"))
                 elif name and name.startswith("nrbc.pkt."):
                     content.append((name, f.get("show")))
-            packets.append({"id": pid, "fields": content})
+            for f in proto.findall("./field"):
+                if f.get("name") == "_ws.expert":
+                    for child in f.findall("./field"):
+                        if child.get("name") == "_ws.expert.message":
+                            experts.append(child.get("show"))
+            packets.append({"id": pid, "fields": content, "experts": experts})
         frames[frame_no] = packets
-    return frames
+    return frames, message_experts
 
 
 def main():
     expected = json.loads((HERE / "expected.json").read_text())
-    fields = sorted({k for e in expected for k in e["fields"]})
+    fields = sorted({k for e in expected for k in e["fields"]} | set(ERROR_FIELDS))
     cmd = ["-r", str(HERE / "samples.pcap"), "-X", f"lua_script:{LUA}",
            "-T", "fields", "-E", "separator=|", "-E", "occurrence=a",
            "-E", "aggregator=,", "-e", "frame.number"]
@@ -69,7 +83,7 @@ def main():
         parts = line.split("|")
         rows[int(parts[0])] = dict(zip(fields + PACKET_FIELDS, parts[1:]))
 
-    pdml_packets = load_pdml_packets()
+    pdml_packets, message_experts = load_pdml_packets()
 
     failures = []
     checks = 0
@@ -83,8 +97,19 @@ def main():
     for e in expected:
         frame, name = e["frame"], e["name"]
         row = rows.get(frame, {})
-        if not e["valid"]:
-            check(frame, name, "must not be dissected", "", row.get("nrbc.message_id", ""))
+        if not e.get("dissect", True):
+            check(frame, name, "not claimed as NRBC", "", row.get("nrbc.message_id", ""))
+            check(frame, name, "no raw NRBC message", "", row.get("nrbc.message.raw", ""))
+            check(frame, name, "no NRBC message expert", [], message_experts.get(frame, []))
+            continue
+        if e.get("fatal", not e["valid"]):
+            check(frame, name, "raw message data present", True,
+                  row.get("nrbc.message.raw", "") != "")
+            check(frame, name, "message error expert present", True,
+                  bool(message_experts.get(frame, [])))
+            if "nrbc.message_id" in e["fields"]:
+                check(frame, name, "error message id", str(e["fields"]["nrbc.message_id"]),
+                      row.get("nrbc.message_id", ""))
             continue
         for field, want in e["fields"].items():
             got = row.get(field, "")
@@ -110,7 +135,8 @@ def main():
         check(frame, name, "packet Q_SCALE", [str(p["scale"]) for p in packets
                                               if p["scale"] is not None],
               occurrences("nrbc.packet.scale"))
-        check(frame, name, "no raw packet content fallback", [],
+        check(frame, name, "raw packet content fallback",
+              [p["content_hex"] for p in packets if p.get("raw")],
               occurrences("nrbc.packet.content"))
 
         # Verify every decoded packet content field via PDML.
@@ -122,6 +148,8 @@ def main():
                 continue
             actual = actual_packets[idx]
             check(frame, name, f"packet {idx} id (PDML)", p["id"], actual["id"])
+            check(frame, name, f"packet {idx} expert notice (PDML)",
+                  bool(p.get("raw")), bool(actual.get("experts")))
             want_fields = [("nrbc.pkt." + f["name"].lower(), str(f["value"]))
                            for f in p.get("fields", [])]
             got_fields = actual["fields"]
@@ -134,6 +162,16 @@ def main():
                         msg += f"; first diff at field {i}: expected {want}, got {got}"
                         break
                 failures.append(msg)
+
+        if e.get("error"):
+            check(frame, name, "message error expert present", True,
+                  bool(message_experts.get(frame, [])))
+        else:
+            check(frame, name, "no message error expert", [], message_experts.get(frame, []))
+        check(frame, name, "no whole-message raw fallback", "", row.get("nrbc.message.raw", ""))
+        if e.get("warning"):
+            check(frame, name, "packet warning expert present", True,
+                  any(p.get("experts") for p in actual_packets))
 
     if failures:
         print(f"FAILED: {len(failures)} of {checks} checks failed")
